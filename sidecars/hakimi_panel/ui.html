@@ -511,6 +511,396 @@
       background: linear-gradient(135deg, rgba(59, 130, 246, 0.26), rgba(168, 85, 247, 0.22));
       color: var(--blue);
     }
+
+    /* Main Tab Navigation */
+    .main-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+    .main-tab-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.18s ease;
+    }
+    .main-tab-btn:hover {
+      color: var(--text);
+      background: rgba(148, 163, 184, 0.08);
+    }
+    .main-tab-btn.active {
+      color: var(--text);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(168, 85, 247, 0.2));
+      border-color: rgba(56, 189, 248, 0.35);
+      box-shadow: 0 2px 8px rgba(56, 189, 248, 0.14);
+    }
+    .tab-view {
+      display: none;
+    }
+    .tab-view.active {
+      display: block;
+    }
+
+    /* Analytics Hero Banner */
+    .hero-ledger {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(168, 85, 247, 0.14) 55%, rgba(244, 114, 182, 0.12));
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+    .hero-cost-cny {
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.1;
+      color: var(--amber);
+      font-variant-numeric: tabular-nums;
+    }
+    .hero-cost-usd {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .hero-span-pill {
+      font-size: 10px;
+      color: var(--text-sub);
+      background: var(--card-inner);
+      border: 1px solid var(--card-border);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .hero-metric-box {
+      background: var(--card-inner);
+      border: 1px solid var(--card-border);
+      border-radius: 9px;
+      padding: 6px 8px;
+      min-width: 0;
+    }
+    .hero-metric-label {
+      font-size: 10px;
+      color: var(--text-sub);
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hero-metric-val {
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hero-metric-sub {
+      font-size: 9.5px;
+      color: var(--text-muted);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Filter & Export Toolbar */
+    .range-pills {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 3px;
+      margin-bottom: 7px;
+      background: var(--card-inner);
+      border: 1px solid var(--card-border);
+      border-radius: 9px;
+      padding: 3px;
+    }
+    .custom-range-bar {
+      display: none;
+      margin-bottom: 7px;
+      background: var(--card-inner);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 9px;
+      padding: 7px 8px;
+    }
+    .custom-range-bar.visible {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .custom-dt-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      width: 100%;
+    }
+    .dt-input {
+      flex: 1;
+      min-width: 0;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 4px 5px;
+      font-size: 10.5px;
+      font-family: inherit;
+      outline: none;
+      color-scheme: dark;
+    }
+    .dt-input:focus {
+      border-color: var(--blue);
+    }
+    @media (prefers-color-scheme: light) {
+      .dt-input {
+        color-scheme: light;
+      }
+    }
+    .custom-action-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .custom-action-row .model-select {
+      flex: 1;
+      min-width: 0;
+      font-size: 10.5px;
+      padding: 4px 6px;
+    }
+    .range-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 2px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .range-btn:hover {
+      color: var(--text);
+    }
+    .range-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(168, 85, 247, 0.22));
+      color: var(--blue);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+    }
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+    .filter-row .model-select {
+      min-width: 115px;
+      font-size: 11px;
+      padding: 4px 6px;
+    }
+    .metric-switch {
+      display: inline-flex;
+      background: var(--card-inner);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .metric-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .metric-btn.active {
+      background: rgba(52, 211, 153, 0.18);
+      color: var(--emerald);
+    }
+    .export-banner {
+      margin-top: 7px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 10.5px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .export-banner.visible {
+      display: flex;
+    }
+    .export-path {
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* Timeline SVG Chart */
+    .chart-shell {
+      position: relative;
+      width: 100%;
+      user-select: none;
+    }
+    .chart-svg {
+      width: 100%;
+      height: 175px;
+      display: block;
+      overflow: visible;
+    }
+    .chart-bar-group {
+      cursor: pointer;
+    }
+    .chart-bar-hit {
+      fill: transparent;
+    }
+    .chart-bar-group:hover .chart-bar-hit,
+    .chart-bar-group.active .chart-bar-hit {
+      fill: rgba(56, 189, 248, 0.08);
+    }
+    .chart-tooltip {
+      position: absolute;
+      z-index: 30;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.96);
+      color: #f1f5f9;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 9px;
+      padding: 7px 9px;
+      font-size: 10.5px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.36);
+      min-width: 155px;
+      max-width: 225px;
+      display: none;
+    }
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px dashed var(--card-border);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      color: var(--text-sub);
+      background: var(--card-inner);
+      border: 1px solid var(--card-border);
+      padding: 2px 7px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .legend-item:hover {
+      border-color: var(--blue);
+      color: var(--text);
+    }
+    .legend-item.selected {
+      border-color: var(--blue);
+      color: var(--blue);
+      background: rgba(56, 189, 248, 0.12);
+      font-weight: 700;
+    }
+    .legend-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Model Breakdown */
+    .share-bar {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--card-inner);
+      overflow: hidden;
+      display: flex;
+      margin-bottom: 8px;
+      border: 1px solid var(--card-border);
+    }
+    .share-seg {
+      height: 100%;
+      transition: width 0.3s ease;
+    }
+    .breakdown-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .breakdown-row {
+      background: var(--card-inner);
+      border: 1px solid var(--card-border);
+      border-radius: 9px;
+      padding: 7px 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 0.16s;
+    }
+    .breakdown-row:hover {
+      border-color: var(--blue);
+    }
+    .breakdown-left {
+      min-width: 0;
+      flex: 1;
+    }
+    .breakdown-title {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 700;
+      font-size: 11.5px;
+      margin-bottom: 2px;
+    }
+    .breakdown-sub {
+      font-size: 10px;
+      color: var(--text-sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .breakdown-right {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body>
@@ -526,6 +916,13 @@
     </div>
   </div>
 
+  <!-- Top Tab Switcher -->
+  <div class="main-tabs">
+    <button type="button" class="main-tab-btn active" id="tabLive" onclick="switchMainTab('live')">⚡ 实时监控</button>
+    <button type="button" class="main-tab-btn" id="tabAnalytics" onclick="switchMainTab('analytics')">📊 统计看板</button>
+  </div>
+
+  <div id="viewLive" class="tab-view active">
   <!-- Mascot Interactive Stage -->
   <div class="card mascot-stage" id="mascotStage">
     <div class="speech-bubble" id="speechBubble">
@@ -719,6 +1116,142 @@
       <div style="text-align:center;color:var(--text-sub);padding:12px;">正在读取会话账单...</div>
     </div>
   </div>
+  </div> <!-- end #viewLive -->
+
+  <!-- Analytics Dashboard View (New API Style) -->
+  <div id="viewAnalytics" class="tab-view">
+    <!-- Card A: All-Time Ledger Banner -->
+    <div class="card hero-ledger">
+      <div class="section-title" style="margin-bottom:6px;">
+        <span>🏆 历史总计账本 (All-Time)</span>
+        <span class="hero-span-pill" id="txtAllTimeSpan">统计周期加载中...</span>
+      </div>
+      <div class="hero-top">
+        <div>
+          <div class="hero-cost-cny" id="txtAllTimeCostCny">¥0.0000</div>
+          <div class="hero-cost-usd" id="txtAllTimeCostUsd">$0.0000 · 累计总计价</div>
+        </div>
+        <div style="text-align:right;">
+          <span class="hit-pill" id="txtAllTimeHitRate">🌟 0.0% 命中</span>
+        </div>
+      </div>
+      <div class="hero-metrics">
+        <div class="hero-metric-box" id="boxAllTimeTokens" title="0">
+          <div class="hero-metric-label">累计总 Token</div>
+          <div class="hero-metric-val" id="txtAllTimeTokens" style="color:var(--blue)">0</div>
+          <div class="hero-metric-sub" id="txtAllTimeTokenBreakdown">入 0 · 出 0</div>
+        </div>
+        <div class="hero-metric-box">
+          <div class="hero-metric-label">缓存累计立省</div>
+          <div class="hero-metric-val" id="txtAllTimeSavings" style="color:var(--emerald)">¥0.00</div>
+          <div class="hero-metric-sub" id="txtAllTimeSavingsUsd">$0.000</div>
+        </div>
+        <div class="hero-metric-box">
+          <div class="hero-metric-label">总轮次 / 会话</div>
+          <div class="hero-metric-val" id="txtAllTimeTurns" style="color:var(--purple)">0 轮</div>
+          <div class="hero-metric-sub" id="txtAllTimeConvs">0 个会话</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card B: Filter & Export Bar -->
+    <div class="card">
+      <div class="range-pills" id="rangePills">
+        <button type="button" class="range-btn" data-range="24h" onclick="setAnalyticsRange('24h')">24H</button>
+        <button type="button" class="range-btn" data-range="today" onclick="setAnalyticsRange('today')">今日</button>
+        <button type="button" class="range-btn active" data-range="7d" onclick="setAnalyticsRange('7d')">7天</button>
+        <button type="button" class="range-btn" data-range="30d" onclick="setAnalyticsRange('30d')">30天</button>
+        <button type="button" class="range-btn" data-range="all" onclick="setAnalyticsRange('all')">全部</button>
+        <button type="button" class="range-btn" data-range="custom" onclick="setAnalyticsRange('custom')">自定义</button>
+      </div>
+      <div class="custom-range-bar" id="customRangeBar">
+        <div class="custom-dt-row">
+          <input type="datetime-local" id="customStartInput" class="dt-input" title="开始时间">
+          <span style="color:var(--text-sub);font-size:11px;flex-shrink:0;">~</span>
+          <input type="datetime-local" id="customEndInput" class="dt-input" title="结束时间">
+        </div>
+        <div class="custom-action-row">
+          <select id="analyticsGranFilter" class="model-select" onchange="onAnalyticsGranChange()" title="选择时间聚合粒度">
+            <option value="auto">粒度: 自动</option>
+            <option value="hour">粒度: 按小时</option>
+            <option value="day">粒度: 按天</option>
+            <option value="week">粒度: 按周</option>
+          </select>
+          <button type="button" class="btn active-emerald" onclick="applyCustomRange()" title="按自定义起止时间查询统计">✓ 应用区间</button>
+        </div>
+      </div>
+      <div class="filter-row">
+        <select id="analyticsModelFilter" class="model-select" onchange="onAnalyticsModelChange()">
+          <option value="all">全部模型</option>
+        </select>
+        <div class="metric-switch" title="切换图表纵轴指标">
+          <button type="button" class="metric-btn active" id="btnMetricTokens" onclick="setAnalyticsMetric('tokens')">🔢 Token</button>
+          <button type="button" class="metric-btn" id="btnMetricCost" onclick="setAnalyticsMetric('cost')">💰 计价</button>
+        </div>
+        <button type="button" class="btn active-emerald" id="btnExportCsv" onclick="exportLedgerCsv()" title="导出当前筛选范围内的账单为 CSV">📥 导出 CSV</button>
+        <button type="button" class="btn" id="btnRefreshAnalytics" onclick="fetchTimeline(true)" title="强制增量扫描并刷新账本">🔄</button>
+      </div>
+      <div class="export-banner" id="exportBanner">
+        <span class="export-path" id="txtExportPath">已保存</span>
+        <button type="button" class="btn" style="padding:2px 7px;font-size:10px;" onclick="copyExportPath()">📋 复制</button>
+      </div>
+    </div>
+
+    <!-- Card C: Selected Range Summary KPIs -->
+    <div class="card">
+      <div class="section-title">
+        <span>📌 区间消耗概览</span>
+        <span id="txtRangeDesc" style="font-size:10.5px;color:var(--blue);font-weight:600;">近 7 天 · 全部模型</span>
+      </div>
+      <div class="today-grid">
+        <div class="today-item">
+          <div class="today-item-label">区间计价花费</div>
+          <div class="today-item-val" id="txtSumCost" style="color:var(--amber)">¥0.0000</div>
+          <div class="hero-metric-sub" id="txtSumCostUsd">$0.0000</div>
+        </div>
+        <div class="today-item">
+          <div class="today-item-label">区间总 Token</div>
+          <div class="today-item-val" id="txtSumTokens" style="color:var(--blue)">0</div>
+          <div class="hero-metric-sub" id="txtSumTokenSub">入 0 · 缓 0 · 出 0</div>
+        </div>
+        <div class="today-item">
+          <div class="today-item-label">区间缓存立省</div>
+          <div class="today-item-val" id="txtSumSavings" style="color:var(--emerald)">¥0.0000</div>
+          <div class="hero-metric-sub" id="txtSumHitRate">缓存命中 0.0%</div>
+        </div>
+        <div class="today-item">
+          <div class="today-item-label">调用轮次 / 会话</div>
+          <div class="today-item-val" id="txtSumTurns" style="color:var(--purple)">0 轮 / 0 会话</div>
+          <div class="hero-metric-sub" id="txtSumAvgCost">均价 ¥0.0000/轮</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card D: Stacked Timeline Bar Chart -->
+    <div class="card">
+      <div class="section-title">
+        <span>📈 消耗时间线 (Timeline)</span>
+        <span id="txtChartMeta" style="font-size:10.5px;color:var(--text-sub);font-weight:500;">按天 · Token</span>
+      </div>
+      <div class="chart-shell" id="chartShell">
+        <svg id="timelineSvg" class="chart-svg"></svg>
+        <div id="chartTooltip" class="chart-tooltip"></div>
+      </div>
+      <div id="chartLegend" class="chart-legend"></div>
+    </div>
+
+    <!-- Card E: Model Consumption Breakdown -->
+    <div class="card">
+      <div class="section-title">
+        <span>🧩 模型消费分布 (Model Breakdown)</span>
+        <span id="txtBreakdownHint" style="font-size:10px;color:var(--text-sub);font-weight:500;">点击可单选筛选</span>
+      </div>
+      <div class="share-bar" id="modelShareBar"></div>
+      <div class="breakdown-list" id="modelBreakdownList">
+        <div style="text-align:center;color:var(--text-sub);padding:12px;">正在加载模型统计...</div>
+      </div>
+    </div>
+  </div> <!-- end #viewAnalytics -->
 
   <script>
     const urlParams = new URLSearchParams(window.location.search);
@@ -1194,6 +1727,547 @@
       }[m]));
     }
 
+    // =========================================================================
+    // Analytics Dashboard & New API Timeline Chart Logic
+    // =========================================================================
+    const MODEL_FALLBACK_COLORS = {
+      'gemini-4-neon': '#22d3ee',
+      'gemini-4-carbon': '#a855f7',
+      'gemini-4-hydrogen': '#34d399',
+      'gemini-4-argon': '#818cf8',
+      'gemini-3.8-flash': '#38bdf8',
+      'claude-opus-5-5': '#f59e0b',
+      'claude-sonnet-5-5': '#f472b6'
+    };
+
+    let currentTab = 'live';
+    let analyticsRange = '7d';
+    let analyticsGran = 'auto';
+    let customStartVal = '';
+    let customEndVal = '';
+    let analyticsModel = 'all';
+    let analyticsMetric = 'tokens';
+    let lastTimelineData = null;
+    let lastExportedPath = '';
+    let activeTooltipIdx = -1;
+
+    function toLocalDatetimeInputValue(d) {
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function formatCompactTokens(n) {
+      const v = Number(n || 0);
+      if (v >= 1000000000) return (v / 1000000000).toFixed(2) + 'B';
+      if (v >= 1000000) return (v / 1000000).toFixed(2) + 'M';
+      if (v >= 1000) return (v / 1000).toFixed(1) + 'k';
+      return String(Math.round(v));
+    }
+
+    function formatAxisVal(v, metric) {
+      const n = Number(v || 0);
+      if (metric === 'cost') {
+        if (n >= 100) return '¥' + n.toFixed(0);
+        if (n >= 1) return '¥' + n.toFixed(2);
+        return '¥' + n.toFixed(3);
+      }
+      if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+      if (n >= 1000) return (n / 1000).toFixed(0) + 'k';
+      return String(Math.round(n));
+    }
+
+    function getModelColor(modelId, metaMap) {
+      if (metaMap && metaMap[modelId] && metaMap[modelId].color) return metaMap[modelId].color;
+      return MODEL_FALLBACK_COLORS[modelId] || '#94a3b8';
+    }
+
+    function getModelName(modelId, metaMap) {
+      if (metaMap && metaMap[modelId] && metaMap[modelId].name) return metaMap[modelId].name;
+      return modelId;
+    }
+
+    function switchMainTab(tab, silent) {
+      currentTab = tab === 'analytics' ? 'analytics' : 'live';
+      try { sessionStorage.setItem('hakimi_main_tab', currentTab); } catch (e) {}
+
+      const tabLive = document.getElementById('tabLive');
+      const tabAna = document.getElementById('tabAnalytics');
+      const viewLive = document.getElementById('viewLive');
+      const viewAna = document.getElementById('viewAnalytics');
+      if (tabLive && tabAna && viewLive && viewAna) {
+        tabLive.classList.toggle('active', currentTab === 'live');
+        tabAna.classList.toggle('active', currentTab === 'analytics');
+        viewLive.classList.toggle('active', currentTab === 'live');
+        viewAna.classList.toggle('active', currentTab === 'analytics');
+      }
+      if (!silent) playSound('pop');
+      if (currentTab === 'analytics') {
+        fetchTimeline(false);
+      }
+    }
+
+    function setAnalyticsRange(rk) {
+      analyticsRange = rk || '7d';
+      playSound('pop');
+      document.querySelectorAll('#rangePills .range-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.range === analyticsRange);
+      });
+      const customBar = document.getElementById('customRangeBar');
+      if (customBar) {
+        customBar.classList.toggle('visible', analyticsRange === 'custom');
+      }
+      if (analyticsRange === 'custom') {
+        const sIn = document.getElementById('customStartInput');
+        const eIn = document.getElementById('customEndInput');
+        if (sIn && !sIn.value) {
+          const d0 = new Date();
+          d0.setDate(d0.getDate() - 6);
+          d0.setHours(0, 0, 0, 0);
+          sIn.value = toLocalDatetimeInputValue(d0);
+        }
+        if (eIn && !eIn.value) {
+          eIn.value = toLocalDatetimeInputValue(new Date());
+        }
+        customStartVal = sIn ? sIn.value : '';
+        customEndVal = eIn ? eIn.value : '';
+      } else {
+        analyticsGran = 'auto';
+        const gSel = document.getElementById('analyticsGranFilter');
+        if (gSel) gSel.value = 'auto';
+      }
+      fetchTimeline(false);
+    }
+
+    function applyCustomRange() {
+      const sIn = document.getElementById('customStartInput');
+      const eIn = document.getElementById('customEndInput');
+      const gSel = document.getElementById('analyticsGranFilter');
+      customStartVal = sIn ? (sIn.value || '') : '';
+      customEndVal = eIn ? (eIn.value || '') : '';
+      analyticsGran = gSel ? (gSel.value || 'auto') : 'auto';
+      playSound('pop');
+      fetchTimeline(false);
+    }
+
+    function onAnalyticsGranChange() {
+      const gSel = document.getElementById('analyticsGranFilter');
+      analyticsGran = gSel ? (gSel.value || 'auto') : 'auto';
+      const sIn = document.getElementById('customStartInput');
+      const eIn = document.getElementById('customEndInput');
+      if (sIn) customStartVal = sIn.value || '';
+      if (eIn) customEndVal = eIn.value || '';
+      playSound('pop');
+      fetchTimeline(false);
+    }
+
+    function onAnalyticsModelChange() {
+      const sel = document.getElementById('analyticsModelFilter');
+      analyticsModel = sel ? (sel.value || 'all') : 'all';
+      playSound('pop');
+      fetchTimeline(false);
+    }
+
+    function toggleAnalyticsModel(modelId) {
+      if (!modelId) return;
+      analyticsModel = (analyticsModel === modelId) ? 'all' : modelId;
+      const sel = document.getElementById('analyticsModelFilter');
+      if (sel) sel.value = analyticsModel;
+      playSound('pop');
+      fetchTimeline(false);
+    }
+
+    function setAnalyticsMetric(metric) {
+      analyticsMetric = metric === 'cost' ? 'cost' : 'tokens';
+      playSound('pop');
+      const btnTok = document.getElementById('btnMetricTokens');
+      const btnCost = document.getElementById('btnMetricCost');
+      if (btnTok && btnCost) {
+        btnTok.classList.toggle('active', analyticsMetric === 'tokens');
+        btnCost.classList.toggle('active', analyticsMetric === 'cost');
+      }
+      if (lastTimelineData) {
+        renderTimelineChart(lastTimelineData);
+        renderModelBreakdown(lastTimelineData);
+      }
+    }
+
+    async function fetchTimeline(forceRefresh) {
+      const refBtn = document.getElementById('btnRefreshAnalytics');
+      if (forceRefresh && refBtn) refBtn.disabled = true;
+      try {
+        let qs = `range=${encodeURIComponent(analyticsRange)}&granularity=${encodeURIComponent(analyticsGran)}&model=${encodeURIComponent(analyticsModel)}&refresh=${forceRefresh ? '1' : '0'}`;
+        if (analyticsRange === 'custom') {
+          if (customStartVal) qs += `&start=${encodeURIComponent(customStartVal)}`;
+          if (customEndVal) qs += `&end=${encodeURIComponent(customEndVal)}`;
+        }
+        const res = await fetch(withAuth(`/api/timeline?${qs}`));
+        const data = await res.json();
+        if (data && data.ok) {
+          lastTimelineData = data;
+          renderAnalytics(data);
+        }
+      } catch (e) {
+      } finally {
+        if (refBtn) refBtn.disabled = false;
+      }
+    }
+
+    function renderAnalytics(data) {
+      const at = data.all_time || {};
+      const sum = data.summary || {};
+
+      // All-Time Hero
+      document.getElementById('txtAllTimeCostCny').innerText = `¥${Number(at.cost_cny || 0).toFixed(4)}`;
+      document.getElementById('txtAllTimeCostUsd').innerText = `$${Number(at.cost_usd || 0).toFixed(4)} · 历史累计总计价`;
+      document.getElementById('txtAllTimeHitRate').innerText = `🌟 ${Number(at.cache_hit_rate || 0).toFixed(1)}% 总命中`;
+      const spanTxt = (at.first_date && at.last_date) ? `${at.first_date} ~ ${at.last_date}` : '暂无历史记录';
+      document.getElementById('txtAllTimeSpan').innerText = spanTxt;
+
+      const tokEl = document.getElementById('txtAllTimeTokens');
+      tokEl.innerText = formatCompactTokens(at.total_tokens || 0);
+      document.getElementById('boxAllTimeTokens').title = `精确总量: ${formatNum(at.total_tokens || 0)} (入 ${formatNum(at.input_tokens || 0)} / 缓 ${formatNum(at.cache_read_tokens || 0)} / 出 ${formatNum(at.output_tokens || 0)})`;
+      document.getElementById('txtAllTimeTokenBreakdown').innerText = `入 ${formatCompactTokens(at.input_tokens)} · 出 ${formatCompactTokens(at.output_tokens)}`;
+      document.getElementById('txtAllTimeSavings').innerText = `¥${Number(at.savings_cny || 0).toFixed(2)}`;
+      document.getElementById('txtAllTimeSavingsUsd').innerText = `$${Number(at.savings_usd || 0).toFixed(3)}`;
+      document.getElementById('txtAllTimeTurns').innerText = `${formatNum(at.turns || 0)} 轮`;
+      document.getElementById('txtAllTimeConvs').innerText = `${formatNum(at.conversations || 0)} 个会话`;
+
+      // Sync Model Filter Options
+      const sel = document.getElementById('analyticsModelFilter');
+      if (sel && Array.isArray(data.available_models)) {
+        const expected = ['all', ...data.available_models.map(m => m.id)];
+        const currentOpts = Array.from(sel.options).map(o => o.value);
+        if (expected.join('|') !== currentOpts.join('|')) {
+          sel.innerHTML = '<option value="all">全部模型</option>' +
+            data.available_models.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)}</option>`).join('');
+        }
+        sel.value = expected.includes(analyticsModel) ? analyticsModel : 'all';
+      }
+
+      // Range Description & KPIs
+      const rangeLabels = { '24h': '近 24 小时', 'today': '今日', '7d': '近 7 天', '30d': '近 30 天', 'all': '全部历史' };
+      const granLabels = { 'hour': '按小时', 'day': '按天', 'week': '按周' };
+      const metaMap = {};
+      (data.available_models || []).forEach(m => { metaMap[m.id] = m; });
+      const mfLabel = analyticsModel === 'all' ? '全部模型' : getModelName(analyticsModel, metaMap);
+      let rangeDescText = rangeLabels[data.range] || data.range;
+      if (data.range === 'custom' && data.start_time && data.end_time) {
+        const sShort = String(data.start_time).slice(5);
+        const eShort = String(data.end_time).slice(5);
+        rangeDescText = `${sShort} ~ ${eShort}`;
+      }
+      document.getElementById('txtRangeDesc').innerText = `${rangeDescText} · ${mfLabel}`;
+      document.getElementById('txtChartMeta').innerText = `${granLabels[data.granularity] || '按天'} · ${analyticsMetric === 'cost' ? '计价 (¥)' : 'Token'}`;
+
+      document.getElementById('txtSumCost').innerText = `¥${Number(sum.cost_cny || 0).toFixed(4)}`;
+      document.getElementById('txtSumCostUsd').innerText = `$${Number(sum.cost_usd || 0).toFixed(4)}`;
+      const sumTokEl = document.getElementById('txtSumTokens');
+      sumTokEl.innerText = formatCompactTokens(sum.total_tokens || 0);
+      sumTokEl.title = `精确总量: ${formatNum(sum.total_tokens || 0)}`;
+      document.getElementById('txtSumTokenSub').innerText = `入 ${formatCompactTokens(sum.input_tokens)} · 缓 ${formatCompactTokens(sum.cache_read_tokens)} · 出 ${formatCompactTokens(sum.output_tokens)}`;
+      document.getElementById('txtSumSavings').innerText = `¥${Number(sum.savings_cny || 0).toFixed(4)}`;
+      document.getElementById('txtSumHitRate').innerText = `缓存命中 ${Number(sum.cache_hit_rate || 0).toFixed(1)}%`;
+      const sumTurns = Number(sum.turns || 0);
+      document.getElementById('txtSumTurns').innerText = `${formatNum(sumTurns)} 轮 / ${formatNum(sum.conversations || 0)} 会话`;
+      const avgCost = sumTurns > 0 ? (Number(sum.cost_cny || 0) / sumTurns) : 0;
+      document.getElementById('txtSumAvgCost').innerText = `均价 ¥${avgCost.toFixed(4)}/轮`;
+
+      renderTimelineChart(data);
+      renderModelBreakdown(data);
+    }
+
+    function renderTimelineChart(data) {
+      const svg = document.getElementById('timelineSvg');
+      const shell = document.getElementById('chartShell');
+      const tooltip = document.getElementById('chartTooltip');
+      const legendEl = document.getElementById('chartLegend');
+      if (!svg || !shell) return;
+
+      hideChartTooltip();
+      const buckets = data.buckets || [];
+      const metaMap = {};
+      (data.available_models || []).forEach(m => { metaMap[m.id] = m; });
+
+      const orderedModels = (data.models_breakdown || []).map(x => x.model);
+      const isCost = analyticsMetric === 'cost';
+
+      const granLabels = { 'hour': '按小时', 'day': '按天', 'week': '按周' };
+      document.getElementById('txtChartMeta').innerText = `${granLabels[data.granularity] || '按天'} · ${isCost ? '计价 (¥)' : 'Token'}`;
+
+      const width = Math.max(290, shell.clientWidth || 340);
+      const height = 175;
+      const padL = 42;
+      const padR = 10;
+      const padT = 10;
+      const padB = 24;
+      const plotW = Math.max(120, width - padL - padR);
+      const plotH = height - padT - padB;
+
+      svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+
+      if (buckets.length === 0) {
+        svg.innerHTML = `<text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="var(--text-sub)" font-size="11.5">该区间暂无消耗记录</text>`;
+        if (legendEl) legendEl.innerHTML = '';
+        return;
+      }
+
+      let maxVal = 0;
+      buckets.forEach(b => {
+        const v = isCost ? Number(b.cost_cny || 0) : Number(b.total_tokens || 0);
+        if (v > maxVal) maxVal = v;
+      });
+      if (maxVal <= 0) maxVal = isCost ? 0.1 : 1000;
+
+      // Grid lines (4 steps)
+      let svgParts = [];
+      const ticks = 4;
+      for (let i = 0; i <= ticks; i++) {
+        const ratio = i / ticks;
+        const y = padT + plotH - ratio * plotH;
+        const val = maxVal * ratio;
+        svgParts.push(
+          `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${width - padR}" y2="${y.toFixed(1)}" stroke="rgba(148,163,184,0.16)" stroke-dasharray="${i === 0 ? 'none' : '3,3'}" stroke-width="1"/>`
+        );
+        svgParts.push(
+          `<text x="${padL - 5}" y="${(y + 3).toFixed(1)}" text-anchor="end" fill="var(--text-muted)" font-size="9.5" style="font-variant-numeric:tabular-nums;">${escapeHtml(formatAxisVal(val, analyticsMetric))}</text>`
+        );
+      }
+
+      // Bars
+      const n = buckets.length;
+      const slotW = plotW / n;
+      const barW = Math.max(3, Math.min(26, slotW * 0.66));
+      const labelStep = Math.max(1, Math.ceil(n / Math.max(4, Math.floor(plotW / 44))));
+
+      buckets.forEach((b, idx) => {
+        const xCenter = padL + idx * slotW + slotW / 2;
+        const xBar = xCenter - barW / 2;
+        let curBottom = padT + plotH;
+
+        const modelKeys = [];
+        orderedModels.forEach(mk => {
+          if (b.by_model && b.by_model[mk]) modelKeys.push(mk);
+        });
+        if (b.by_model) {
+          Object.keys(b.by_model).forEach(mk => {
+            if (!modelKeys.includes(mk)) modelKeys.push(mk);
+          });
+        }
+
+        let barRects = '';
+        modelKeys.forEach((mk, sIdx) => {
+          const bm = b.by_model[mk];
+          const v = isCost ? Number(bm.cost_cny || 0) : Number(bm.total_tokens || 0);
+          if (v <= 0) return;
+          const segH = Math.max(1.5, (v / maxVal) * plotH);
+          const yTop = Math.max(padT, curBottom - segH);
+          const actualH = curBottom - yTop;
+          curBottom = yTop;
+          const color = getModelColor(mk, metaMap);
+          const rx = (sIdx === modelKeys.length - 1 && actualH >= 3) ? '2' : '0';
+          barRects += `<rect x="${xBar.toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${actualH.toFixed(1)}" rx="${rx}" fill="${color}" opacity="0.92"/>`;
+        });
+
+        const showXLabel = (idx % labelStep === 0) || (idx === n - 1 && (n - 1) % labelStep >= Math.ceil(labelStep / 2));
+        const xLabel = showXLabel
+          ? `<text x="${xCenter.toFixed(1)}" y="${height - 6}" text-anchor="middle" fill="var(--text-muted)" font-size="9.5">${escapeHtml(b.label)}</text>`
+          : '';
+
+        svgParts.push(
+          `<g class="chart-bar-group" data-idx="${idx}" onmouseenter="showChartTooltip(${idx}, event)" onmousemove="moveChartTooltip(event)" onclick="showChartTooltip(${idx}, event)">` +
+          `<rect class="chart-bar-hit" x="${(padL + idx * slotW).toFixed(1)}" y="${padT}" width="${slotW.toFixed(1)}" height="${plotH}"/>` +
+          barRects +
+          xLabel +
+          `</g>`
+        );
+      });
+
+      svg.innerHTML = svgParts.join('');
+      svg.onmouseleave = hideChartTooltip;
+
+      // Legend
+      if (legendEl) {
+        const bd = data.models_breakdown || [];
+        if (bd.length === 0) {
+          legendEl.innerHTML = '';
+        } else {
+          legendEl.innerHTML = bd.map(m => {
+            const isSel = analyticsModel === m.model;
+            return `<span class="legend-item ${isSel ? 'selected' : ''}" onclick="toggleAnalyticsModel('${escapeHtml(m.model)}')" title="点击筛选或取消筛选 ${escapeHtml(m.name)}">` +
+              `<span class="legend-dot" style="background:${m.color}"></span>` +
+              `<span>${escapeHtml(m.short_name || m.name)}</span>` +
+              `</span>`;
+          }).join('');
+        }
+      }
+    }
+
+    function showChartTooltip(idx, ev) {
+      if (!lastTimelineData || !lastTimelineData.buckets) return;
+      const b = lastTimelineData.buckets[idx];
+      const tooltip = document.getElementById('chartTooltip');
+      const shell = document.getElementById('chartShell');
+      if (!b || !tooltip || !shell) return;
+
+      activeTooltipIdx = idx;
+      document.querySelectorAll('#timelineSvg .chart-bar-group').forEach(g => {
+        g.classList.toggle('active', Number(g.dataset.idx) === idx);
+      });
+
+      const metaMap = {};
+      (lastTimelineData.available_models || []).forEach(m => { metaMap[m.id] = m; });
+
+      const modelRows = Object.entries(b.by_model || {})
+        .sort((a, c) => (c[1].cost_cny || 0) - (a[1].cost_cny || 0))
+        .map(([mk, bm]) => {
+          const color = getModelColor(mk, metaMap);
+          const name = (metaMap[mk] && metaMap[mk].short_name) || mk;
+          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:2px;font-size:10px;">` +
+            `<span style="display:inline-flex;align-items:center;gap:4px;color:#cbd5e1;"><span style="width:6px;height:6px;border-radius:50%;background:${color};"></span>${escapeHtml(name)}</span>` +
+            `<span style="color:#f8fafc;font-variant-numeric:tabular-nums;">${formatCompactTokens(bm.total_tokens)} · ¥${Number(bm.cost_cny || 0).toFixed(3)}</span>` +
+            `</div>`;
+        }).join('');
+
+      tooltip.innerHTML = `
+        <div style="font-weight:700;color:#38bdf8;margin-bottom:3px;">${escapeHtml(b.key)}</div>
+        <div style="display:flex;justify-content:space-between;gap:10px;">
+          <span style="color:#94a3b8;">总消耗</span>
+          <strong>${formatNum(b.total_tokens)} (${b.turns}轮)</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;gap:10px;">
+          <span style="color:#94a3b8;">折算花费</span>
+          <strong style="color:#fbbf24;">¥${Number(b.cost_cny || 0).toFixed(4)} ($${Number(b.cost_usd || 0).toFixed(4)})</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;gap:10px;">
+          <span style="color:#94a3b8;">缓存命中</span>
+          <strong style="color:#34d399;">${Number(b.cache_hit_rate || 0).toFixed(1)}%</strong>
+        </div>
+        ${modelRows ? `<div style="margin-top:4px;padding-top:4px;border-top:1px dashed rgba(148,163,184,0.28);">${modelRows}</div>` : ''}
+      `;
+      tooltip.style.display = 'block';
+      moveChartTooltip(ev);
+    }
+
+    function moveChartTooltip(ev) {
+      const tooltip = document.getElementById('chartTooltip');
+      const shell = document.getElementById('chartShell');
+      if (!tooltip || !shell || tooltip.style.display === 'none' || !ev) return;
+      const rect = shell.getBoundingClientRect();
+      const relX = (ev.clientX || rect.left + rect.width / 2) - rect.left;
+      const relY = (ev.clientY || rect.top + 40) - rect.top;
+      const tw = tooltip.offsetWidth || 170;
+      const th = tooltip.offsetHeight || 80;
+      let left = relX + 10;
+      if (left + tw > rect.width - 4) left = Math.max(4, relX - tw - 10);
+      let top = Math.max(4, Math.min(rect.height - th - 4, relY - th / 2));
+      tooltip.style.left = `${left}px`;
+      tooltip.style.top = `${top}px`;
+    }
+
+    function hideChartTooltip() {
+      const tooltip = document.getElementById('chartTooltip');
+      if (tooltip) tooltip.style.display = 'none';
+      activeTooltipIdx = -1;
+      document.querySelectorAll('#timelineSvg .chart-bar-group.active').forEach(g => g.classList.remove('active'));
+    }
+
+    function renderModelBreakdown(data) {
+      const barEl = document.getElementById('modelShareBar');
+      const listEl = document.getElementById('modelBreakdownList');
+      if (!barEl || !listEl) return;
+
+      const bd = data.models_breakdown || [];
+      const isCost = analyticsMetric === 'cost';
+
+      if (bd.length === 0) {
+        barEl.innerHTML = '';
+        listEl.innerHTML = '<div style="text-align:center;color:var(--text-sub);padding:12px;">当前筛选条件下暂无消费记录</div>';
+        return;
+      }
+
+      barEl.innerHTML = bd.map(m => {
+        const share = isCost ? Number(m.cost_share_pct || 0) : Number(m.token_share_pct || 0);
+        if (share <= 0) return '';
+        return `<div class="share-seg" style="width:${share}%;background:${m.color};" title="${escapeHtml(m.name)}: ${share}%"></div>`;
+      }).join('');
+
+      listEl.innerHTML = bd.map(m => {
+        const share = isCost ? Number(m.cost_share_pct || 0) : Number(m.token_share_pct || 0);
+        const isSel = analyticsModel === m.model;
+        return `
+          <div class="breakdown-row" onclick="toggleAnalyticsModel('${escapeHtml(m.model)}')" style="${isSel ? 'border-color:var(--blue);background:rgba(56,189,248,0.08);' : ''}">
+            <div class="breakdown-left">
+              <div class="breakdown-title">
+                <span class="legend-dot" style="background:${m.color}"></span>
+                <span>${escapeHtml(m.name)}</span>
+                <span style="font-size:10px;color:var(--text-sub);font-weight:500;">(${formatNum(m.turns)}轮 · ${share.toFixed(1)}%)</span>
+              </div>
+              <div class="breakdown-sub">总 ${formatCompactTokens(m.total_tokens)} (入 ${formatCompactTokens(m.input_tokens)} · 缓 ${formatCompactTokens(m.cache_read_tokens)} ${m.cache_hit_rate}% · 出 ${formatCompactTokens(m.output_tokens)})</div>
+            </div>
+            <div class="breakdown-right">
+              <div class="turn-cost">¥${Number(m.cost_cny || 0).toFixed(4)}</div>
+              <div class="turn-save">$${Number(m.cost_usd || 0).toFixed(3)} · 省¥${Number(m.savings_cny || 0).toFixed(2)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function exportLedgerCsv() {
+      const btn = document.getElementById('btnExportCsv');
+      if (btn) btn.disabled = true;
+      playSound('sparkle');
+      try {
+        const exportPayload = { range: analyticsRange, model: analyticsModel };
+        if (analyticsRange === 'custom') {
+          if (customStartVal) exportPayload.start = customStartVal;
+          if (customEndVal) exportPayload.end = customEndVal;
+        }
+        const res = await fetch(withAuth('/api/export-csv'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(exportPayload)
+        });
+        const d = await res.json();
+        if (d && d.ok) {
+          lastExportedPath = d.saved_path || '';
+          const banner = document.getElementById('exportBanner');
+          const txt = document.getElementById('txtExportPath');
+          if (banner && txt) {
+            txt.innerText = `已导出 ${d.rows || 0} 条到: ${lastExportedPath}`;
+            txt.title = lastExportedPath;
+            banner.classList.add('visible');
+          }
+          if (d.csv_text) {
+            try {
+              const blob = new Blob([d.csv_text], { type: 'text/csv;charset=utf-8;' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = d.filename || 'hakimi_ledger.csv';
+              document.body.appendChild(a);
+              a.click();
+              setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+              }, 200);
+            } catch (err) {}
+          }
+        }
+      } catch (e) {
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function copyExportPath() {
+      if (!lastExportedPath) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastExportedPath).catch(() => {});
+      }
+      playSound('pop');
+    }
+
     // Idle random quote every 45s
     setInterval(() => {
       if (quotesData.idle && quotesData.idle.length > 0) {
@@ -1202,11 +2276,25 @@
       }
     }, 45000);
 
-    // Poll live stats every 1.5s
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      if (currentTab !== 'analytics' || !lastTimelineData) return;
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => renderTimelineChart(lastTimelineData), 120);
+    });
+
+    // Poll live stats every 1.5s, and timeline every 15s when analytics tab is active
     (async () => {
+      try {
+        const savedTab = sessionStorage.getItem('hakimi_main_tab');
+        if (savedTab === 'analytics') switchMainTab('analytics', true);
+      } catch (e) {}
       await loadQuotes();
       await fetchStats();
       setInterval(fetchStats, 1500);
+      setInterval(() => {
+        if (currentTab === 'analytics') fetchTimeline(false);
+      }, 15000);
     })();
   </script>
 </body>

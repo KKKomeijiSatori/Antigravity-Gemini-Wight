@@ -7,6 +7,9 @@ Antigravity Native Sidecar Server for Gemini Hakimi Token & Rate-Limit Widget
 
 import os
 import re
+import csv
+import io
+import hashlib
 import ssl
 import sys
 import socket
@@ -34,10 +37,23 @@ SIDE_DIR = os.path.dirname(os.path.abspath(__file__))
 PLUGIN_DIR = os.path.abspath(os.path.join(SIDE_DIR, "..", ".."))
 ASSETS_DIR = os.path.join(PLUGIN_DIR, "assets")
 CONFIG_PATH = os.path.join(PLUGIN_DIR, "config", "config.json")
+LEDGER_DB_PATH = os.path.join(PLUGIN_DIR, "config", "ledger_cache.db")
 PID_FILE = os.path.join(PLUGIN_DIR, "config", "pet.pid")
 PRICING_PATH = os.path.join(PLUGIN_DIR, "src", "Pricing.json")
 QUOTES_PATH = os.path.join(ASSETS_DIR, "quotes.json")
 WIDGET_PS1 = os.path.join(PLUGIN_DIR, "src", "HakimiWidget.ps1")
+_DOWNLOADS_DIR = os.path.join(os.path.expanduser("~"), "Downloads")
+EXPORTS_DIR = _DOWNLOADS_DIR if os.path.isdir(_DOWNLOADS_DIR) else os.path.join(PLUGIN_DIR, "exports")
+
+MODEL_COLOR_MAP = {
+    "gemini-4-neon": "#22d3ee",
+    "gemini-4-carbon": "#a855f7",
+    "gemini-4-hydrogen": "#34d399",
+    "gemini-4-argon": "#818cf8",
+    "gemini-3.8-flash": "#38bdf8",
+    "claude-opus-5-5": "#f59e0b",
+    "claude-sonnet-5-5": "#f472b6",
+}
 
 AGY_DIR = os.environ.get("ANTIGRAVITY_APP_DATA_DIR") or os.path.expanduser(r"~\.gemini\antigravity")
 BRAIN_DIR = os.path.join(AGY_DIR, "brain")
@@ -492,8 +508,10 @@ def parse_transcript_file(filepath):
                         created_at = d.get("created_at") or ""
                         ts = parse_iso_ts(created_at)
                         think_len = len(str(d.get("thinking") or ""))
+                        raw_model = str(d.get("model") or "").strip()
                         steps.append({
                             "step_index": d.get("step_index", len(steps)),
+                            "raw_model": raw_model,
                             "input_tokens": inp,
                             "cache_read_tokens": cache,
                             "output_tokens": out,
@@ -1279,9 +1297,11 @@ def _collect_stats_uncached(requested_conv_id=None):
     }
 
     last_step_idx = s_steps[-1]["step_index"] if s_steps else 0
+    last_step_raw = s_steps[-1].get("raw_model", "") if s_steps else ""
+    last_step_raw_mapped = map_raw_model_key(last_step_raw) if last_step_raw else None
     last_step_info = active_cm["step_map"].get(last_step_idx) if s_steps else None
-    last_step_model = (last_step_info[0] if last_step_info else active_cm.get("latest_model")) or pbtxt_detected
-    last_step_invoked_id = (last_step_info[1] if last_step_info else active_cm.get("latest_invoked_id")) or last_step_model
+    last_step_model = last_step_raw_mapped or (last_step_info[0] if last_step_info else active_cm.get("latest_model")) or pbtxt_detected
+    last_step_invoked_id = last_step_raw or (last_step_info[1] if last_step_info else active_cm.get("latest_invoked_id")) or last_step_model
     latest_step_sig = (s_conv_id, last_step_idx, last_step_model) if s_conv_id and s_steps else None
 
     active_model, detected_model = _resolve_active_model(
@@ -1337,8 +1357,10 @@ def _collect_stats_uncached(requested_conv_id=None):
         if conv_fb_model not in models_dict:
             conv_fb_model = active_model
         for s in entry["steps"]:
+            s_raw = s.get("raw_model") or ""
+            s_raw_mapped = map_raw_model_key(s_raw) if s_raw else None
             s_info = step_map.get(s["step_index"])
-            s_model = (s_info[0] if s_info else conv_fb_model) or active_model
+            s_model = s_raw_mapped or (s_info[0] if s_info else conv_fb_model) or active_model
             if s_model not in models_dict:
                 s_model = active_model
             c_str = s["created_at"][:10]
@@ -1393,8 +1415,10 @@ def _collect_stats_uncached(requested_conv_id=None):
     s_cost_usd = 0.0
     s_savings_usd = 0.0
     for x in s_steps:
+        x_raw = x.get("raw_model") or ""
+        x_raw_mapped = map_raw_model_key(x_raw) if x_raw else None
         x_info = s_step_map.get(x["step_index"])
-        x_model = (x_info[0] if x_info else s_fb_model) or active_model
+        x_model = x_raw_mapped or (x_info[0] if x_info else s_fb_model) or active_model
         if x_model not in models_dict:
             x_model = active_model
         xc = calculate_cost(x["input_tokens"], x["cache_read_tokens"], x["output_tokens"], x_model, pricing)
@@ -1411,11 +1435,13 @@ def _collect_stats_uncached(requested_conv_id=None):
 
     if s_steps:
         last_s = s_steps[-1]
+        ls_raw = last_s.get("raw_model") or ""
+        ls_raw_mapped = map_raw_model_key(ls_raw) if ls_raw else None
         ls_info = s_step_map.get(last_s["step_index"])
-        ls_model = (ls_info[0] if ls_info else s_fb_model) or active_model
+        ls_model = ls_raw_mapped or (ls_info[0] if ls_info else s_fb_model) or active_model
         if ls_model not in models_dict:
             ls_model = active_model
-        ls_invoked_id = (ls_info[1] if ls_info else s_fb_invoked) or ls_model
+        ls_invoked_id = ls_raw or (ls_info[1] if ls_info else s_fb_invoked) or ls_model
         ls_short = models_dict.get(ls_model, {}).get("short_name", ls_model)
         lt_cost = calculate_cost(last_s["input_tokens"], last_s["cache_read_tokens"], last_s["output_tokens"], ls_model, pricing)
         last_turn = {
@@ -1461,11 +1487,13 @@ def _collect_stats_uncached(requested_conv_id=None):
     recent_turns = []
     for idx, st_item in enumerate(s_steps[-12:]):
         turn_num = max(1, len(s_steps) - len(s_steps[-12:]) + idx + 1)
+        st_raw = st_item.get("raw_model") or ""
+        st_raw_mapped = map_raw_model_key(st_raw) if st_raw else None
         st_info = s_step_map.get(st_item["step_index"])
-        st_model = (st_info[0] if st_info else s_fb_model) or active_model
+        st_model = st_raw_mapped or (st_info[0] if st_info else s_fb_model) or active_model
         if st_model not in models_dict:
             st_model = active_model
-        st_invoked_id = (st_info[1] if st_info else s_fb_invoked) or st_model
+        st_invoked_id = st_raw or (st_info[1] if st_info else s_fb_invoked) or st_model
         st_short = models_dict.get(st_model, {}).get("short_name", st_model)
         c_item = calculate_cost(st_item["input_tokens"], st_item["cache_read_tokens"], st_item["output_tokens"], st_model, pricing)
         recent_turns.append({
@@ -1714,6 +1742,764 @@ def _collect_stats_uncached(requested_conv_id=None):
     }
 
 
+_LEDGER_LOCK = threading.Lock()
+_LEDGER_LAST_SYNC = 0.0
+_TIMELINE_CACHE = {}
+
+
+def _pricing_signature(pricing):
+    payload = json.dumps(pricing.get("models", {}), sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def init_ledger_db(conn):
+    conn.execute("PRAGMA journal_mode=WAL;")
+    conn.execute("PRAGMA synchronous=NORMAL;")
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS ledger_meta (
+            key TEXT PRIMARY KEY,
+            value TEXT
+        )
+        """
+    )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS file_index (
+            conv_id TEXT PRIMARY KEY,
+            filepath TEXT,
+            mtime REAL,
+            size INTEGER,
+            step_count INTEGER,
+            updated_at REAL
+        )
+        """
+    )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS usage_steps (
+            conv_id TEXT NOT NULL,
+            step_index INTEGER NOT NULL,
+            ts REAL NOT NULL,
+            created_at TEXT,
+            date_local TEXT NOT NULL,
+            hour_local TEXT NOT NULL,
+            model TEXT NOT NULL,
+            raw_model TEXT,
+            input_tokens INTEGER NOT NULL,
+            cache_read_tokens INTEGER NOT NULL,
+            output_tokens INTEGER NOT NULL,
+            total_tokens INTEGER NOT NULL,
+            cost_usd REAL NOT NULL,
+            savings_usd REAL NOT NULL,
+            query TEXT,
+            PRIMARY KEY (conv_id, step_index)
+        )
+        """
+    )
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_usage_ts ON usage_steps(ts)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_usage_date ON usage_steps(date_local)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_usage_model_ts ON usage_steps(model, ts)")
+    conn.commit()
+
+
+def sync_ledger_db(force=False):
+    global _LEDGER_LAST_SYNC
+    with _LEDGER_LOCK:
+        now = time.time()
+        if not force and _LEDGER_LAST_SYNC > 0 and (now - _LEDGER_LAST_SYNC < 3.0):
+            return False
+
+        os.makedirs(os.path.dirname(LEDGER_DB_PATH), exist_ok=True)
+        pricing = get_pricing()
+        models_dict = pricing.get("models", {})
+        default_model = pricing.get("default_model", "gemini-4-hydrogen")
+        if default_model not in models_dict and models_dict:
+            default_model = next(iter(models_dict))
+        pricing_sig = _pricing_signature(pricing)
+
+        pattern = os.path.join(BRAIN_DIR, "*", ".system_generated", "logs", "transcript.jsonl")
+        files = glob.glob(pattern)
+
+        conn = sqlite3.connect(LEDGER_DB_PATH, timeout=15.0)
+        try:
+            init_ledger_db(conn)
+            cur = conn.cursor()
+
+            indexed = {}
+            for cid, mt, sz in cur.execute("SELECT conv_id, mtime, size FROM file_index"):
+                indexed[cid] = (float(mt or 0.0), int(sz or 0))
+
+            changed = False
+            step_rows = []
+            index_rows = []
+
+            for fp in files:
+                try:
+                    st = os.stat(fp)
+                except OSError:
+                    continue
+                parts = os.path.normpath(fp).split(os.sep)
+                cid = ""
+                if "brain" in parts:
+                    b_idx = parts.index("brain")
+                    if b_idx + 1 < len(parts):
+                        cid = parts[b_idx + 1]
+                if not cid:
+                    continue
+
+                prev_meta = indexed.get(cid)
+                if prev_meta and abs(prev_meta[0] - st.st_mtime) < 1e-6 and prev_meta[1] == st.st_size:
+                    continue
+
+                entry = parse_transcript_file(fp)
+                if entry is None:
+                    continue
+                steps = entry.get("steps") or []
+
+                cm_loaded = None
+                step_map = {}
+                conv_fb = default_model
+
+                for s in steps:
+                    raw_m = (s.get("raw_model") or "").strip()
+                    mapped_raw = map_raw_model_key(raw_m) if raw_m else None
+                    if mapped_raw and mapped_raw in models_dict:
+                        s_model = mapped_raw
+                    else:
+                        if cm_loaded is None:
+                            cm_loaded = get_conv_step_models(cid, default_model)
+                            step_map = cm_loaded.get("step_map", {})
+                            conv_fb = cm_loaded.get("latest_model") or default_model
+                            if conv_fb not in models_dict:
+                                conv_fb = default_model
+                        s_info = step_map.get(s["step_index"])
+                        s_model = (s_info[0] if s_info else conv_fb) or default_model
+                        if s_model not in models_dict:
+                            s_model = default_model
+
+                    inp = int(s.get("input_tokens") or 0)
+                    cache = int(s.get("cache_read_tokens") or 0)
+                    out = int(s.get("output_tokens") or 0)
+                    tot = inp + cache + out
+                    ts = float(s.get("ts") or 0.0)
+                    if ts <= 0.0:
+                        ts = float(st.st_mtime)
+                    dt_local = datetime.fromtimestamp(ts)
+                    date_local = dt_local.strftime("%Y-%m-%d")
+                    hour_local = dt_local.strftime("%Y-%m-%d %H:00")
+                    cost_info = calculate_cost(inp, cache, out, s_model, pricing)
+
+                    step_rows.append((
+                        cid,
+                        int(s.get("step_index", 0)),
+                        ts,
+                        s.get("created_at") or "",
+                        date_local,
+                        hour_local,
+                        s_model,
+                        raw_m,
+                        inp,
+                        cache,
+                        out,
+                        tot,
+                        float(cost_info["raw_cost_usd"]),
+                        float(cost_info["raw_savings_usd"]),
+                        s.get("query") or "",
+                    ))
+
+                index_rows.append((cid, fp, float(st.st_mtime), int(st.st_size), len(steps), now))
+                changed = True
+
+            if step_rows:
+                cur.executemany(
+                    """
+                    INSERT OR REPLACE INTO usage_steps (
+                        conv_id, step_index, ts, created_at, date_local, hour_local,
+                        model, raw_model, input_tokens, cache_read_tokens, output_tokens,
+                        total_tokens, cost_usd, savings_usd, query
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    step_rows,
+                )
+            if index_rows:
+                cur.executemany(
+                    """
+                    INSERT OR REPLACE INTO file_index (
+                        conv_id, filepath, mtime, size, step_count, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    index_rows,
+                )
+
+            meta_row = cur.execute("SELECT value FROM ledger_meta WHERE key = 'pricing_sig'").fetchone()
+            old_sig = meta_row[0] if meta_row else None
+            if old_sig != pricing_sig:
+                recalc_rows = []
+                for r_cid, r_idx, r_model, r_inp, r_cache, r_out in cur.execute(
+                    "SELECT conv_id, step_index, model, input_tokens, cache_read_tokens, output_tokens FROM usage_steps"
+                ):
+                    c_info = calculate_cost(r_inp, r_cache, r_out, r_model, pricing)
+                    recalc_rows.append((float(c_info["raw_cost_usd"]), float(c_info["raw_savings_usd"]), r_cid, r_idx))
+                if recalc_rows:
+                    cur.executemany(
+                        "UPDATE usage_steps SET cost_usd = ?, savings_usd = ? WHERE conv_id = ? AND step_index = ?",
+                        recalc_rows,
+                    )
+                cur.execute(
+                    "INSERT OR REPLACE INTO ledger_meta (key, value) VALUES ('pricing_sig', ?)",
+                    (pricing_sig,),
+                )
+                changed = True
+
+            conn.commit()
+            if changed:
+                _TIMELINE_CACHE.clear()
+            _LEDGER_LAST_SYNC = time.time()
+            return changed
+        finally:
+            conn.close()
+
+
+def _parse_custom_dt(val_str, is_end=False):
+    s = (val_str or "").strip()
+    if not s:
+        return None
+    s = s.replace("T", " ")
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
+        try:
+            dt = datetime.strptime(s, fmt)
+            if fmt == "%Y-%m-%d":
+                return dt.replace(hour=23, minute=59, second=59, microsecond=0) if is_end else dt.replace(hour=0, minute=0, second=0, microsecond=0)
+            if fmt == "%Y-%m-%d %H:%M":
+                return dt.replace(second=59, microsecond=0) if is_end else dt.replace(second=0, microsecond=0)
+            return dt.replace(microsecond=0)
+        except ValueError:
+            continue
+    return None
+
+
+def _compute_time_window(range_key, granularity, now_dt, min_ts=None, max_ts=None, start_str="", end_str=""):
+    rk = (range_key or "7d").lower()
+    if rk not in ("24h", "today", "7d", "30d", "all", "custom"):
+        rk = "7d"
+
+    end_dt = now_dt
+    if rk == "24h":
+        start_dt = (now_dt - timedelta(hours=23)).replace(minute=0, second=0, microsecond=0)
+        auto_gran = "hour"
+    elif rk == "today":
+        start_dt = now_dt.replace(hour=0, minute=0, second=0, microsecond=0)
+        auto_gran = "hour"
+    elif rk == "7d":
+        start_dt = (now_dt - timedelta(days=6)).replace(hour=0, minute=0, second=0, microsecond=0)
+        auto_gran = "day"
+    elif rk == "30d":
+        start_dt = (now_dt - timedelta(days=29)).replace(hour=0, minute=0, second=0, microsecond=0)
+        auto_gran = "day"
+    elif rk == "custom":
+        parsed_start = _parse_custom_dt(start_str, is_end=False)
+        parsed_end = _parse_custom_dt(end_str, is_end=True)
+        if parsed_start is not None and parsed_end is not None and parsed_start > parsed_end:
+            parsed_start = _parse_custom_dt(end_str, is_end=False)
+            parsed_end = _parse_custom_dt(start_str, is_end=True)
+        start_dt = parsed_start if parsed_start is not None else (now_dt - timedelta(days=6)).replace(hour=0, minute=0, second=0, microsecond=0)
+        end_dt = parsed_end if parsed_end is not None else now_dt
+        if start_dt > end_dt:
+            start_dt, end_dt = end_dt, start_dt
+        span_hours = max(0.0, (end_dt - start_dt).total_seconds() / 3600.0)
+        if span_hours <= 48.0:
+            auto_gran = "hour"
+        elif span_hours <= 90.0 * 24.0:
+            auto_gran = "day"
+        else:
+            auto_gran = "week"
+    else:
+        if min_ts is not None and min_ts > 0:
+            start_dt = datetime.fromtimestamp(min_ts).replace(hour=0, minute=0, second=0, microsecond=0)
+        else:
+            start_dt = now_dt.replace(hour=0, minute=0, second=0, microsecond=0)
+        span_days = max(0.0, (now_dt - start_dt).total_seconds() / 86400.0)
+        auto_gran = "week" if span_days > 90.0 else "day"
+
+    end_ts = end_dt.timestamp()
+    g = (granularity or "auto").lower()
+    resolved_g = g if g in ("hour", "day", "week") else auto_gran
+    return rk, resolved_g, start_dt, end_dt, end_ts
+
+
+def _make_empty_bucket(key, label):
+    return {
+        "key": key,
+        "label": label,
+        "turns": 0,
+        "input_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "cost_usd": 0.0,
+        "cost_cny": 0.0,
+        "savings_usd": 0.0,
+        "savings_cny": 0.0,
+        "cache_hit_rate": 0.0,
+        "by_model": {},
+    }
+
+
+def query_timeline(range_key="7d", granularity="auto", model_filter="all", force_refresh=False, start_str="", end_str=""):
+    sync_ledger_db(force=force_refresh)
+
+    rk_norm = (range_key or "7d").lower()
+    g_norm = (granularity or "auto").lower()
+    mf_norm = (model_filter or "all").strip() or "all"
+    start_norm = (start_str or "").strip()
+    end_norm = (end_str or "").strip()
+    cache_key = (rk_norm, g_norm, mf_norm, start_norm, end_norm)
+
+    cached = _TIMELINE_CACHE.get(cache_key)
+    if not force_refresh and cached and (time.time() - cached["ts"] < 3.0):
+        return cached["data"]
+
+    pricing = get_pricing()
+    models_dict = pricing.get("models", {})
+    rate = float(pricing.get("usd_to_cny", 7.25))
+    now_dt = datetime.now()
+
+    conn = sqlite3.connect(LEDGER_DB_PATH, timeout=10.0)
+    try:
+        cur = conn.cursor()
+
+        # 1. All-time totals across entire ledger
+        at_row = cur.execute(
+            """
+            SELECT
+                COUNT(*),
+                COUNT(DISTINCT conv_id),
+                COALESCE(SUM(input_tokens), 0),
+                COALESCE(SUM(cache_read_tokens), 0),
+                COALESCE(SUM(output_tokens), 0),
+                COALESCE(SUM(total_tokens), 0),
+                COALESCE(SUM(cost_usd), 0.0),
+                COALESCE(SUM(savings_usd), 0.0),
+                MIN(ts),
+                MAX(ts),
+                MIN(date_local),
+                MAX(date_local)
+            FROM usage_steps
+            """
+        ).fetchone()
+
+        at_turns = int(at_row[0] or 0)
+        at_convs = int(at_row[1] or 0)
+        at_inp = int(at_row[2] or 0)
+        at_cache = int(at_row[3] or 0)
+        at_out = int(at_row[4] or 0)
+        at_tot = int(at_row[5] or 0)
+        at_cost_usd = float(at_row[6] or 0.0)
+        at_sav_usd = float(at_row[7] or 0.0)
+        min_ts = at_row[8]
+        max_ts = at_row[9]
+        first_date = at_row[10] or ""
+        last_date = at_row[11] or ""
+        at_hit_rate = round((at_cache / (at_inp + at_cache)) * 100.0, 1) if (at_inp + at_cache) > 0 else 0.0
+
+        all_time = {
+            "turns": at_turns,
+            "conversations": at_convs,
+            "input_tokens": at_inp,
+            "cache_read_tokens": at_cache,
+            "output_tokens": at_out,
+            "total_tokens": at_tot,
+            "cache_hit_rate": at_hit_rate,
+            "cost_usd": round(at_cost_usd, 5),
+            "cost_cny": round(at_cost_usd * rate, 4),
+            "savings_usd": round(at_sav_usd, 5),
+            "savings_cny": round(at_sav_usd * rate, 4),
+            "first_date": first_date,
+            "last_date": last_date,
+        }
+
+        # 2. Time window & zero-filled buckets
+        rk, resolved_g, start_dt, win_end_dt, end_ts = _compute_time_window(
+            rk_norm, g_norm, now_dt, min_ts=min_ts, max_ts=max_ts, start_str=start_norm, end_str=end_norm
+        )
+        start_ts = start_dt.timestamp()
+        if resolved_g == "hour" and ((win_end_dt - start_dt).total_seconds() / 3600.0) > 360.0:
+            resolved_g = "day"
+
+        buckets_map = {}
+        bucket_order = []
+        if resolved_g == "hour":
+            cur_dt = start_dt.replace(minute=0, second=0, microsecond=0)
+            end_dt = win_end_dt.replace(minute=0, second=0, microsecond=0)
+            while cur_dt <= end_dt:
+                k = cur_dt.strftime("%Y-%m-%d %H:00")
+                lbl = cur_dt.strftime("%H:00")
+                buckets_map[k] = _make_empty_bucket(k, lbl)
+                bucket_order.append(k)
+                cur_dt += timedelta(hours=1)
+        elif resolved_g == "week":
+            cur_dt = (start_dt - timedelta(days=start_dt.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+            end_dt = (win_end_dt - timedelta(days=win_end_dt.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+            while cur_dt <= end_dt:
+                k = cur_dt.strftime("%Y-%m-%d")
+                lbl = cur_dt.strftime("%m-%d")
+                buckets_map[k] = _make_empty_bucket(k, lbl)
+                bucket_order.append(k)
+                cur_dt += timedelta(days=7)
+        else:
+            cur_dt = start_dt.replace(hour=0, minute=0, second=0, microsecond=0)
+            end_dt = win_end_dt.replace(hour=0, minute=0, second=0, microsecond=0)
+            while cur_dt <= end_dt:
+                k = cur_dt.strftime("%Y-%m-%d")
+                lbl = cur_dt.strftime("%m-%d")
+                buckets_map[k] = _make_empty_bucket(k, lbl)
+                bucket_order.append(k)
+                cur_dt += timedelta(days=1)
+
+        # 3. Filtered query for range & model
+        sql_end_ts = end_ts if rk == "custom" else (end_ts + 60.0)
+        where_clauses = ["ts >= ?", "ts <= ?"]
+        params = [start_ts, sql_end_ts]
+        if mf_norm != "all":
+            where_clauses.append("model = ?")
+            params.append(mf_norm)
+        where_sql = " AND ".join(where_clauses)
+
+        conv_row = cur.execute(f"SELECT COUNT(DISTINCT conv_id) FROM usage_steps WHERE {where_sql}", params).fetchone()
+        sum_convs = int(conv_row[0] or 0) if conv_row else 0
+
+        sum_turns = 0
+        sum_inp = 0
+        sum_cache = 0
+        sum_out = 0
+        sum_tot = 0
+        sum_cost_usd = 0.0
+        sum_sav_usd = 0.0
+        model_agg = {}
+
+        if resolved_g == "hour":
+            rows = cur.execute(
+                f"""
+                SELECT hour_local, model, COUNT(*),
+                       COALESCE(SUM(input_tokens), 0),
+                       COALESCE(SUM(cache_read_tokens), 0),
+                       COALESCE(SUM(output_tokens), 0),
+                       COALESCE(SUM(total_tokens), 0),
+                       COALESCE(SUM(cost_usd), 0.0),
+                       COALESCE(SUM(savings_usd), 0.0)
+                FROM usage_steps
+                WHERE {where_sql}
+                GROUP BY hour_local, model
+                """,
+                params,
+            ).fetchall()
+        elif resolved_g == "day":
+            rows = cur.execute(
+                f"""
+                SELECT date_local, model, COUNT(*),
+                       COALESCE(SUM(input_tokens), 0),
+                       COALESCE(SUM(cache_read_tokens), 0),
+                       COALESCE(SUM(output_tokens), 0),
+                       COALESCE(SUM(total_tokens), 0),
+                       COALESCE(SUM(cost_usd), 0.0),
+                       COALESCE(SUM(savings_usd), 0.0)
+                FROM usage_steps
+                WHERE {where_sql}
+                GROUP BY date_local, model
+                """,
+                params,
+            ).fetchall()
+        else:
+            raw_days = cur.execute(
+                f"""
+                SELECT date_local, model, COUNT(*),
+                       COALESCE(SUM(input_tokens), 0),
+                       COALESCE(SUM(cache_read_tokens), 0),
+                       COALESCE(SUM(output_tokens), 0),
+                       COALESCE(SUM(total_tokens), 0),
+                       COALESCE(SUM(cost_usd), 0.0),
+                       COALESCE(SUM(savings_usd), 0.0)
+                FROM usage_steps
+                WHERE {where_sql}
+                GROUP BY date_local, model
+                """,
+                params,
+            ).fetchall()
+            week_rollup = {}
+            for d_str, m_id, cnt, r_i, r_c, r_o, r_t, r_cu, r_su in raw_days:
+                try:
+                    dt_d = datetime.strptime(d_str, "%Y-%m-%d")
+                    wk_key = (dt_d - timedelta(days=dt_d.weekday())).strftime("%Y-%m-%d")
+                except Exception:
+                    wk_key = d_str
+                rk_pair = (wk_key, m_id)
+                acc = week_rollup.get(rk_pair)
+                if acc is None:
+                    week_rollup[rk_pair] = [wk_key, m_id, cnt, r_i, r_c, r_o, r_t, r_cu, r_su]
+                else:
+                    acc[2] += cnt
+                    acc[3] += r_i
+                    acc[4] += r_c
+                    acc[5] += r_o
+                    acc[6] += r_t
+                    acc[7] += r_cu
+                    acc[8] += r_su
+            rows = list(week_rollup.values())
+
+        for b_key, m_id, cnt, r_i, r_c, r_o, r_t, r_cu, r_su in rows:
+            cnt = int(cnt or 0)
+            r_i = int(r_i or 0)
+            r_c = int(r_c or 0)
+            r_o = int(r_o or 0)
+            r_t = int(r_t or 0)
+            r_cu = float(r_cu or 0.0)
+            r_su = float(r_su or 0.0)
+
+            sum_turns += cnt
+            sum_inp += r_i
+            sum_cache += r_c
+            sum_out += r_o
+            sum_tot += r_t
+            sum_cost_usd += r_cu
+            sum_sav_usd += r_su
+
+            ma = model_agg.get(m_id)
+            if ma is None:
+                ma = {
+                    "turns": 0, "input_tokens": 0, "cache_read_tokens": 0,
+                    "output_tokens": 0, "total_tokens": 0, "cost_usd": 0.0, "savings_usd": 0.0
+                }
+                model_agg[m_id] = ma
+            ma["turns"] += cnt
+            ma["input_tokens"] += r_i
+            ma["cache_read_tokens"] += r_c
+            ma["output_tokens"] += r_o
+            ma["total_tokens"] += r_t
+            ma["cost_usd"] += r_cu
+            ma["savings_usd"] += r_su
+
+            if b_key not in buckets_map:
+                lbl = b_key[11:16] if len(b_key) >= 16 else b_key[5:10]
+                buckets_map[b_key] = _make_empty_bucket(b_key, lbl)
+                bucket_order.append(b_key)
+                bucket_order.sort()
+
+            b = buckets_map[b_key]
+            b["turns"] += cnt
+            b["input_tokens"] += r_i
+            b["cache_read_tokens"] += r_c
+            b["output_tokens"] += r_o
+            b["total_tokens"] += r_t
+            b["cost_usd"] += r_cu
+            b["savings_usd"] += r_su
+
+            bm = b["by_model"].get(m_id)
+            if bm is None:
+                bm = {"turns": 0, "input_tokens": 0, "cache_read_tokens": 0, "output_tokens": 0, "total_tokens": 0, "cost_usd": 0.0}
+                b["by_model"][m_id] = bm
+            bm["turns"] += cnt
+            bm["input_tokens"] += r_i
+            bm["cache_read_tokens"] += r_c
+            bm["output_tokens"] += r_o
+            bm["total_tokens"] += r_t
+            bm["cost_usd"] += r_cu
+
+        buckets = []
+        for k in bucket_order:
+            b = buckets_map[k]
+            b_in_tot = b["input_tokens"] + b["cache_read_tokens"]
+            b["cache_hit_rate"] = round((b["cache_read_tokens"] / b_in_tot) * 100.0, 1) if b_in_tot > 0 else 0.0
+            b_cu = b["cost_usd"]
+            b_su = b["savings_usd"]
+            b["cost_usd"] = round(b_cu, 5)
+            b["cost_cny"] = round(b_cu * rate, 4)
+            b["savings_usd"] = round(b_su, 5)
+            b["savings_cny"] = round(b_su * rate, 4)
+            for bm in b["by_model"].values():
+                bm_cu = bm["cost_usd"]
+                bm["cost_usd"] = round(bm_cu, 5)
+                bm["cost_cny"] = round(bm_cu * rate, 4)
+            buckets.append(b)
+
+        sum_hit_rate = round((sum_cache / (sum_inp + sum_cache)) * 100.0, 1) if (sum_inp + sum_cache) > 0 else 0.0
+        summary = {
+            "turns": sum_turns,
+            "conversations": sum_convs,
+            "input_tokens": sum_inp,
+            "cache_read_tokens": sum_cache,
+            "output_tokens": sum_out,
+            "total_tokens": sum_tot,
+            "cache_hit_rate": sum_hit_rate,
+            "cost_usd": round(sum_cost_usd, 5),
+            "cost_cny": round(sum_cost_usd * rate, 4),
+            "savings_usd": round(sum_sav_usd, 5),
+            "savings_cny": round(sum_sav_usd * rate, 4),
+        }
+
+        models_breakdown = []
+        for m_id, ma in model_agg.items():
+            minfo = models_dict.get(m_id, {})
+            m_in_tot = ma["input_tokens"] + ma["cache_read_tokens"]
+            m_hit = round((ma["cache_read_tokens"] / m_in_tot) * 100.0, 1) if m_in_tot > 0 else 0.0
+            m_cu = ma["cost_usd"]
+            m_su = ma["savings_usd"]
+            tok_share = round((ma["total_tokens"] / sum_tot) * 100.0, 1) if sum_tot > 0 else 0.0
+            cost_share = round((m_cu / sum_cost_usd) * 100.0, 1) if sum_cost_usd > 0 else 0.0
+            models_breakdown.append({
+                "model": m_id,
+                "name": minfo.get("display_name", m_id),
+                "short_name": minfo.get("short_name", m_id),
+                "color": MODEL_COLOR_MAP.get(m_id, "#94a3b8"),
+                "turns": ma["turns"],
+                "input_tokens": ma["input_tokens"],
+                "cache_read_tokens": ma["cache_read_tokens"],
+                "output_tokens": ma["output_tokens"],
+                "total_tokens": ma["total_tokens"],
+                "token_share_pct": tok_share,
+                "cost_share_pct": cost_share,
+                "cache_hit_rate": m_hit,
+                "cost_usd": round(m_cu, 5),
+                "cost_cny": round(m_cu * rate, 4),
+                "savings_usd": round(m_su, 5),
+                "savings_cny": round(m_su * rate, 4),
+            })
+        models_breakdown.sort(key=lambda x: (-x["cost_usd"], -x["total_tokens"]))
+
+        db_models = [r[0] for r in cur.execute("SELECT DISTINCT model FROM usage_steps").fetchall() if r[0]]
+        seen_models = set()
+        available_models = []
+        for mk, mv in models_dict.items():
+            seen_models.add(mk)
+            available_models.append({
+                "id": mk,
+                "name": mv.get("display_name", mk),
+                "short_name": mv.get("short_name", mk),
+                "color": MODEL_COLOR_MAP.get(mk, "#94a3b8"),
+            })
+        for extra_m in sorted(db_models):
+            if extra_m not in seen_models:
+                available_models.append({
+                    "id": extra_m,
+                    "name": extra_m,
+                    "short_name": extra_m,
+                    "color": MODEL_COLOR_MAP.get(extra_m, "#94a3b8"),
+                })
+
+        result = {
+            "ok": True,
+            "range": rk,
+            "granularity": resolved_g,
+            "model_filter": mf_norm,
+            "start_time": start_dt.strftime("%Y-%m-%d %H:%M"),
+            "end_time": win_end_dt.strftime("%Y-%m-%d %H:%M"),
+            "rate": rate,
+            "all_time": all_time,
+            "summary": summary,
+            "buckets": buckets,
+            "models_breakdown": models_breakdown,
+            "available_models": available_models,
+            "last_sync": _LEDGER_LAST_SYNC,
+        }
+        _TIMELINE_CACHE[cache_key] = {"ts": time.time(), "data": result}
+        return result
+    finally:
+        conn.close()
+
+
+def build_export_csv(range_key="all", model_filter="all", start_str="", end_str=""):
+    sync_ledger_db(force=False)
+    pricing = get_pricing()
+    models_dict = pricing.get("models", {})
+    rate = float(pricing.get("usd_to_cny", 7.25))
+    now_dt = datetime.now()
+
+    rk = (range_key or "all").lower()
+    if rk not in ("24h", "today", "7d", "30d", "all", "custom"):
+        rk = "all"
+    mf = (model_filter or "all").strip() or "all"
+    start_norm = (start_str or "").strip()
+    end_norm = (end_str or "").strip()
+
+    custom_start_dt = None
+    custom_end_dt = None
+    conn = sqlite3.connect(LEDGER_DB_PATH, timeout=10.0)
+    try:
+        cur = conn.cursor()
+        where_clauses = []
+        params = []
+        if rk != "all":
+            _, _, start_dt, end_dt, end_ts = _compute_time_window(
+                rk, "auto", now_dt, start_str=start_norm, end_str=end_norm
+            )
+            custom_start_dt = start_dt
+            custom_end_dt = end_dt
+            sql_end_ts = end_ts if rk == "custom" else (end_ts + 60.0)
+            where_clauses.append("ts >= ?")
+            params.append(start_dt.timestamp())
+            where_clauses.append("ts <= ?")
+            params.append(sql_end_ts)
+        if mf != "all":
+            where_clauses.append("model = ?")
+            params.append(mf)
+
+        where_sql = ("WHERE " + " AND ".join(where_clauses)) if where_clauses else ""
+        rows = cur.execute(
+            f"""
+            SELECT ts, date_local, conv_id, model, raw_model,
+                   input_tokens, cache_read_tokens, output_tokens, total_tokens,
+                   cost_usd, savings_usd, query
+            FROM usage_steps
+            {where_sql}
+            ORDER BY ts DESC, step_index DESC
+            """,
+            params,
+        ).fetchall()
+    finally:
+        conn.close()
+
+    buf = io.StringIO()
+    buf.write("\ufeff")
+    writer = csv.writer(buf, lineterminator="\n")
+    writer.writerow([
+        "时间", "日期", "会话ID", "模型", "原始模型ID",
+        "新增输入Token", "缓存读取Token", "输出Token", "总Token",
+        "缓存命中率(%)", "花费(USD)", "花费(CNY)", "缓存省钱(USD)", "缓存省钱(CNY)", "提问摘要"
+    ])
+    for ts_val, d_loc, cid, m_id, raw_m, inp, cache, out, tot, cu, su, q in rows:
+        dt_str = datetime.fromtimestamp(float(ts_val or 0.0)).strftime("%Y-%m-%d %H:%M:%S") if ts_val else d_loc
+        m_name = models_dict.get(m_id, {}).get("display_name", m_id)
+        in_tot = int(inp or 0) + int(cache or 0)
+        hit = round((int(cache or 0) / in_tot) * 100.0, 1) if in_tot > 0 else 0.0
+        cu_f = float(cu or 0.0)
+        su_f = float(su or 0.0)
+        writer.writerow([
+            dt_str,
+            d_loc,
+            cid,
+            m_name,
+            raw_m or m_id,
+            int(inp or 0),
+            int(cache or 0),
+            int(out or 0),
+            int(tot or 0),
+            hit,
+            f"{cu_f:.6f}",
+            f"{cu_f * rate:.4f}",
+            f"{su_f:.6f}",
+            f"{su_f * rate:.4f}",
+            (q or "").replace("\r", " ").replace("\n", " "),
+        ])
+
+    safe_mf = re.sub(r"[^a-zA-Z0-9._-]+", "_", mf)
+    if rk == "custom" and custom_start_dt is not None and custom_end_dt is not None:
+        range_tag = f"custom_{custom_start_dt.strftime('%Y%m%d')}_{custom_end_dt.strftime('%Y%m%d')}"
+    else:
+        range_tag = rk
+    filename = f"hakimi_ledger_{range_tag}_{safe_mf}_{now_dt.strftime('%Y%m%d_%H%M%S')}.csv"
+    return filename, buf.getvalue(), len(rows)
+
+
 MIME_MAP = {
     ".html": "text/html; charset=utf-8",
     ".js": "application/javascript; charset=utf-8",
@@ -1801,6 +2587,41 @@ class HakimiSidecarHandler(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps(data, ensure_ascii=False).encode("utf-8"))
             return
 
+        if path == "/api/timeline":
+            params = urllib.parse.parse_qs(parsed.query)
+            rk = params.get("range", ["7d"])[0]
+            gran = params.get("granularity", ["auto"])[0]
+            mf = params.get("model", ["all"])[0]
+            s_str = params.get("start", [""])[0]
+            e_str = params.get("end", [""])[0]
+            ref_raw = (params.get("refresh", ["0"])[0] or "0").lower()
+            force_ref = ref_raw in ("1", "true", "yes")
+            data = query_timeline(
+                range_key=rk, granularity=gran, model_filter=mf,
+                force_refresh=force_ref, start_str=s_str, end_str=e_str
+            )
+            self.send_response(200)
+            self._send_cors()
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(json.dumps(data, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if path == "/api/export.csv":
+            params = urllib.parse.parse_qs(parsed.query)
+            rk = params.get("range", ["all"])[0]
+            mf = params.get("model", ["all"])[0]
+            s_str = params.get("start", [""])[0]
+            e_str = params.get("end", [""])[0]
+            filename, csv_text, _ = build_export_csv(range_key=rk, model_filter=mf, start_str=s_str, end_str=e_str)
+            self.send_response(200)
+            self._send_cors()
+            self.send_header("Content-Type", "text/csv; charset=utf-8")
+            self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+            self.end_headers()
+            self.wfile.write(csv_text.encode("utf-8"))
+            return
+
         if path.startswith("/assets/"):
             rel = path[len("/assets/"):].lstrip("/\\")
             full_path = os.path.abspath(os.path.join(ASSETS_DIR, rel))
@@ -1866,6 +2687,37 @@ class HakimiSidecarHandler(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps({"ok": True, "desktop_pet_running": now_running}).encode("utf-8"))
             return
 
+        if path == "/api/export-csv":
+            rk = payload.get("range", "all")
+            mf = payload.get("model", "all")
+            s_str = payload.get("start", "")
+            e_str = payload.get("end", "")
+            filename, csv_text, row_count = build_export_csv(range_key=rk, model_filter=mf, start_str=s_str, end_str=e_str)
+            export_dir = EXPORTS_DIR if os.path.isdir(EXPORTS_DIR) else os.path.join(PLUGIN_DIR, "exports")
+            os.makedirs(export_dir, exist_ok=True)
+            saved_path = os.path.join(export_dir, filename)
+            try:
+                with open(saved_path, "w", encoding="utf-8", newline="") as f:
+                    f.write(csv_text)
+            except Exception:
+                fallback_dir = os.path.join(PLUGIN_DIR, "exports")
+                os.makedirs(fallback_dir, exist_ok=True)
+                saved_path = os.path.join(fallback_dir, filename)
+                with open(saved_path, "w", encoding="utf-8", newline="") as f:
+                    f.write(csv_text)
+            self.send_response(200)
+            self._send_cors()
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(json.dumps({
+                "ok": True,
+                "filename": filename,
+                "saved_path": saved_path,
+                "rows": row_count,
+                "csv_text": csv_text,
+            }, ensure_ascii=False).encode("utf-8"))
+            return
+
         self.send_response(404)
         self._send_cors()
         self.end_headers()
@@ -1914,6 +2766,8 @@ def main():
 
     # Start companion auto-revive watcher loop
     threading.Thread(target=_companion_watcher_loop, daemon=True).start()
+    # Warm up SQLite incremental ledger cache in background
+    threading.Thread(target=lambda: sync_ledger_db(force=True), daemon=True).start()
 
     server = HakimiHTTPServer(("127.0.0.1", port), HakimiSidecarHandler)
     write_server_info(port)

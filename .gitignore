@@ -8,6 +8,11 @@ __pycache__/
 *.pid
 config/pet.pid
 config/ls_bridge.json
+config/ledger_cache.db
+config/ledger_cache.db-wal
+config/ledger_cache.db-shm
+exports/
+*.csv
 *.log
 
 # Windows thumbnail & desktop caches

@@ -2,7 +2,7 @@
   "name": "gemini-hakimi-widget",
   "displayName": "反重力哈基米记账桌宠",
   "description": "专为 Google Antigravity 打造的桌宠与余额挂件，移植自 dsh 小鲸鱼与 zcode 小狐狸挂件。直连 Antigravity 本地 ConnectRPC 官方限额、60FPS Q弹物理果冻回弹摸头动画与 Prompt Cache 记账。(https://github.com/KKKomeijiSatori/Antigravity-Gemini-Wight)",
-  "version": "2.3.0",
+  "version": "3.6.0",
   "homepage": "https://github.com/KKKomeijiSatori/Antigravity-Gemini-Wight",
   "repository": "https://github.com/KKKomeijiSatori/Antigravity-Gemini-Wight.git",
   "license": "MIT",

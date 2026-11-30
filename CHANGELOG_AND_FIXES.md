@@ -259,6 +259,22 @@
   - **桌宠气泡改版：上面 5H 额度，下面 总额度（[`src/WidgetWindow.xaml`](file:///e:/Antigravity/03_哈基米记账插件_2a7e3170/Gemini-Hakimi-Widget/src/WidgetWindow.xaml)、[`src/HakimiWidget.ps1`](file:///e:/Antigravity/03_哈基米记账插件_2a7e3170/Gemini-Hakimi-Widget/src/HakimiWidget.ps1)）**：
     - 气泡标题动态显示当前所选模型所属配额池（`Gemini 共享池` / `Claude 独立池` + 模型胶囊），第一行固定展示当前池 **`5H 额度`**（绿色进度条 + 5h 重置倒计时），第二行固定展示当前池 **`总额度`**（蓝色进度条 + 周额度重置时间）。
 
+---
+
+### 19. New API 风格全量 Token 总计价看板、自定义时间线与 CSV 导出 (v3.6.0)
+- **核心能力**：
+  - **增量 SQLite 历史账本引擎（[`sidecars/hakimi_panel/server.py`](file:///C:/Users/atri/.gemini/config/plugins/gemini-hakimi-widget/sidecars/hakimi_panel/server.py)）**：
+    - 新增 `config/ledger_cache.db`（WAL 模式），按 `(conv_id, mtime, size)` 增量同步全量 `transcript.jsonl` 历史会话，不删除已归档旧记录，永久留存总计价账本；若 `Pricing.json` 模型单价变更则自动重算历史费用。
+    - 解析 `transcript.jsonl` 时优先提取每轮记录自带的 `model` 字段（`raw_model`），再回退至 `conversations/<conv_id>.db` 步级模型映射与默认模型。
+    - 新增 `GET /api/timeline`（支持 `range=24h|today|7d|30d|all|custom`、`start` / `end` 自定义起止时间与起止倒置自动纠偏、`granularity=auto|hour|day|week`、`model=all|<model_id>`、`refresh=1`），毫秒级返回全量总计 `all_time`、区间汇总 `summary`、连续零填充时间桶 `buckets` 与模型排行 `models_breakdown`。
+    - 新增 `GET /api/export.csv` 与 `POST /api/export-csv`，支持包括 `custom` 在内的任意筛选区间导出带 UTF-8 BOM 的 Excel 兼容账单 CSV，并自动落盘至用户 `Downloads` 目录。
+  - **顶部 Tab 切换与 New API 风格数据看板（[`sidecars/hakimi_panel/ui.html`](file:///C:/Users/atri/.gemini/config/plugins/gemini-hakimi-widget/sidecars/hakimi_panel/ui.html)）**：
+    - 顶部新增 `⚡ 实时监控` / `📊 统计看板` 分段切换 Tab，保持原有实时面板与 1.5s 轮询零干扰。
+    - 统计看板内建 **All-Time 历史总计横幅**、**时间跨度（24H/今日/7天/30天/全部/自定义日期时间选择器 + 聚合粒度切换）+ 模型筛选 + Token/计价指标切换 + CSV 导出栏**、**区间 4 格 KPI 卡片**、**纯原生 SVG 多模型堆叠柱状图（含自适应坐标与悬浮明细 Tooltip）**及**模型消费分布排行**。
+  - **版本与仓库规范化（[`plugin.json`](file:///C:/Users/atri/.gemini/config/plugins/gemini-hakimi-widget/plugin.json)、[`README.md`](file:///C:/Users/atri/.gemini/config/plugins/gemini-hakimi-widget/README.md)）**：
+    - 升级插件版本至 `3.6.0`，更新 `README.md` 版本徽章并在 `.gitignore` 中忽略 `ledger_cache.db` 与导出目录。
+
+
 
 
 
