@@ -274,6 +274,18 @@
   - **版本与仓库规范化（[`plugin.json`](file:///C:/Users/atri/.gemini/config/plugins/gemini-hakimi-widget/plugin.json)、[`README.md`](file:///C:/Users/atri/.gemini/config/plugins/gemini-hakimi-widget/README.md)）**：
     - 升级插件版本至 `3.6.0`，更新 `README.md` 版本徽章并在 `.gitignore` 中忽略 `ledger_cache.db` 与导出目录。
 
+---
+
+### 20. 桌宠后台轮询跨 Runspace 死锁与小气泡额度卡显示修复 (v3.6.1)
+- **根因定位**：
+  - **Windows PowerShell 5.1 类方法 Runspace 亲和性死锁**：[`src/HakimiWidget.ps1`](file:///C:/Users/atri/.gemini/config/plugins/gemini-hakimi-widget/src/HakimiWidget.ps1) 原在 UI 主线程（`Runspace 1` STA）定义并实例化 `[AntigravityMonitor]`，随后将其传入后台 MTA `Runspace 2`（`$script:BgPowerShell`）并在循环中调用 `$mon.PollUpdates()` / `$mon.SetModel()`。由于 PowerShell 5.1 类方法绑定创建时的 `Runspace 1` 会话状态，第 2 轮轮询进入 `PollUpdates()` 时（此时主线程正阻塞在 `[void]$app.Run()` 消息循环中）发生跨 Runspace 锁死，导致后台自动刷新永久停滞、UI 定时器卡死、且单次摸头后气泡无法自动切回额度卡片。
+  - **气泡显隐状态未复位视图层**：`Set-BubbleVisible($true)` 仅修改 `$Bubble.Opacity`，未将 `$QuoteViewGrid` 切回 `$QuotaViewGrid`。
+  - **短连接读超时保护缺失**：[`src/AntigravityMonitor.ps1`](file:///C:/Users/atri/.gemini/config/plugins/gemini-hakimi-widget/src/AntigravityMonitor.ps1) 的 `SyncFromSidecar()` 与 `HakimiWidget.ps1` 的配置/退出请求未显式设置 `ReadWriteTimeout` 与 `KeepAlive = $false`。
+- **修复措施**：
+  - 将 `AntigravityMonitor.ps1` 的加载与 `[AntigravityMonitor]::new(...)` 实例化彻底迁入后台 MTA `Runspace 2` 内部（`-CheckOnly` 模式仍保留同步校验），UI 主线程仅通过 `Read-PricingModelsMap` 与 `New-DefaultUiSnapshot` 完成瞬时首屏渲染并消费纯哈希快照 `$script:BgSync.Snapshot`，彻底消除跨 Runspace 类亲和性死锁。
+  - 在 `Set-BubbleVisible($true)` 中强制复位 `$QuoteViewGrid.Opacity = 0`、`$QuotaViewGrid.Opacity = 1` 与 `$state.QuoteRevertTime`，保证打开气泡时必定展示实时额度卡片。
+  - 为 `SyncFromSidecar()`、`Send-SidecarConfigPatch` 与退出请求补充 `KeepAlive = $false` 与 `ReadWriteTimeout` 超时限制。
+
 
 
 

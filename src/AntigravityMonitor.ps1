@@ -848,7 +848,9 @@ class AntigravityMonitor {
             $url = "http://127.0.0.1:${scPort}/api/stats"
             $req = [System.Net.WebRequest]::CreateHttp($url)
             $req.Proxy = $null
+            $req.KeepAlive = $false
             $req.Timeout = 1500
+            $req.ReadWriteTimeout = 1500
             $req.Method = "GET"
             if (![string]::IsNullOrEmpty($scToken)) {
                 $req.Headers.Add("X-Sidecar-Token", $scToken)

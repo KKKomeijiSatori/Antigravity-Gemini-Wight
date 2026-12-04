@@ -525,8 +525,11 @@ $PidPath = Join-Path $ConfigDir "pet.pid"
 $PricingPath = Join-Path $ScriptDir "Pricing.json"
 $QuotesPath = Join-Path $AssetsDir "quotes.json"
 $XamlPath = Join-Path $ScriptDir "WidgetWindow.xaml"
+$MonitorScriptPath = Join-Path $ScriptDir "AntigravityMonitor.ps1"
 
-. (Join-Path $ScriptDir "AntigravityMonitor.ps1")
+if ($CheckOnly) {
+    . $MonitorScriptPath
+}
 
 if (!(Test-Path $ConfigDir)) {
     New-Item -ItemType Directory -Path $ConfigDir -Force | Out-Null
@@ -606,20 +609,73 @@ if (Test-Path $QuotesPath) {
     } catch {}
 }
 
-# Initialize Monitor
-$Monitor = [AntigravityMonitor]::new(
-    [string]$Config.antigravity_brain_path,
-    $PricingPath,
-    [string]$Config.active_model,
-    [string]$Config.active_plan
-)
-if ($Monitor.Pricing -and !$Monitor.Pricing.models.ContainsKey($Config.active_model)) {
-    $Config.active_model = $Monitor.ActiveModel
+# Helper to load Pricing models on UI thread without loading PS class AntigravityMonitor
+function Read-PricingModelsMap([string]$path) {
+    $map = @{}
+    if (Test-Path -LiteralPath $path) {
+        try {
+            $j = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ($null -ne $j.models) {
+                foreach ($p in $j.models.PSObject.Properties) {
+                    $v = $p.Value
+                    $map[$p.Name] = @{
+                        display_name = [string]$v.display_name
+                        short_name = [string]$v.short_name
+                        vendor = [string]$v.vendor
+                        badge = [string]$v.badge
+                        quota_pool = $(if ($v.quota_pool) { [string]$v.quota_pool } else { $p.Name })
+                        pool_label = $(if ($v.pool_label) { [string]$v.pool_label } else { "独立池" })
+                        context_window = $(if ($v.context_window) { [long]$v.context_window } else { 1048576L })
+                    }
+                }
+            }
+        } catch {}
+    }
+    return $map
 }
-if ($Monitor.QuotaViewMode -notin @("5h", "weekly")) {
-    $Monitor.SetQuotaViewMode([string]$Config.quota_view_mode)
-} else {
-    $Config.quota_view_mode = $Monitor.QuotaViewMode
+
+function New-DefaultUiSnapshot($cfg, $pricingMap) {
+    $mKey = if (![string]::IsNullOrEmpty([string]$cfg.active_model) -and $pricingMap.ContainsKey([string]$cfg.active_model)) {
+        [string]$cfg.active_model
+    } else {
+        "gemini-4-hydrogen"
+    }
+    $mInfo = $pricingMap[$mKey]
+    $poolLbl = if ($mInfo -and $mInfo.pool_label) { [string]$mInfo.pool_label } else { "Gemini 共享池" }
+    $qMode = if ([string]$cfg.quota_view_mode -eq "weekly") { "weekly" } else { "5h" }
+    $ctxWin = if ($mInfo -and $mInfo.context_window) { [long]$mInfo.context_window } else { 1048576L }
+    return @{
+        ActiveModel = $mKey
+        ActivePlan = if ($cfg.active_plan) { [string]$cfg.active_plan } else { "free" }
+        QuotaViewMode = $qMode
+        LivePlanName = ""
+        FiveHour = @{ RemainingPct = 100; ResetDisplay = "同步中..."; PoolLabel = $poolLbl; WindowLabel = "5h 周期池"; Disabled = $false; RowLabel = "5H 额度" }
+        Weekly = @{ RemainingPct = 100; ResetDisplay = "同步中..."; ShortLabel = "总额度"; PoolLabel = $poolLbl; Disabled = $false }
+        Today = @{ Turns = 0; TotalTokens = 0L; CostUSD = 0.0; CostCNY = 0.0; SavingsUSD = 0.0; SavingsCNY = 0.0 }
+        RateLimits = @{ CurrentRPM = 0; MaxRPM = 15; CurrentTPM = 0L; MaxTPM = 1000000L; CurrentTPS = 0.0; MaxTPS = 16666.7; CurrentRPD = 0; MaxRPD = 1500; ContextWindow = $ctxWin; ResetCountdown = "00:00:00" }
+        Session = @{ Turns = 0; InputTokens = 0L; CacheReadTokens = 0L; OutputTokens = 0L; TotalTokens = 0L; CurrentContext = 0L; ContextPct = 0.0; CostUSD = 0.0; CostCNY = 0.0; SavingsUSD = 0.0; SavingsCNY = 0.0 }
+        LastTurn = @{ Model = $mKey; InvokedModelId = $mKey; InputTokens = 0L; CacheReadTokens = 0L; OutputTokens = 0L; TotalTokens = 0L; CacheHitRate = 0.0; CostUSD = 0.0; CostCNY = 0.0; SavingsUSD = 0.0; SavingsCNY = 0.0 }
+        ModelQuotas = [System.Collections.Generic.List[hashtable]]::new()
+    }
+}
+
+$script:PricingModels = Read-PricingModelsMap $PricingPath
+$Monitor = $null
+if ($CheckOnly) {
+    $Monitor = [AntigravityMonitor]::new(
+        [string]$Config.antigravity_brain_path,
+        $PricingPath,
+        [string]$Config.active_model,
+        [string]$Config.active_plan
+    )
+    if ($Monitor.Pricing -and !$Monitor.Pricing.models.ContainsKey($Config.active_model)) {
+        $Config.active_model = $Monitor.ActiveModel
+    }
+    if ($Monitor.QuotaViewMode -notin @("5h", "weekly")) {
+        $Monitor.SetQuotaViewMode([string]$Config.quota_view_mode)
+    } else {
+        $Config.quota_view_mode = $Monitor.QuotaViewMode
+    }
 }
 
 # Initialize Memory-Pinned Audio Player with DeepSeek Whale Default Pet Sounds (press.wav / D1.mp3 + release.wav / D2.mp3)
@@ -910,6 +966,17 @@ function Set-BubbleVisible([bool]$visible) {
         Save-Config
     }
     if ($visible) {
+        if ($QuoteViewGrid) {
+            $QuoteViewGrid.Opacity = 0.0
+            $QuoteViewGrid.IsHitTestVisible = $false
+        }
+        if ($QuotaViewGrid) {
+            $QuotaViewGrid.Opacity = 1.0
+            $QuotaViewGrid.IsHitTestVisible = $true
+        }
+        if ($state) {
+            $state.QuoteRevertTime = [datetime]::MinValue
+        }
         $Bubble.Opacity = 1.0
         $Bubble.IsHitTestVisible = $true
         $BubbleToggleBtn.Opacity = 1.0
@@ -1155,8 +1222,12 @@ function New-MonitorSnapshot($mon) {
     }
 }
 
-$script:PricingModels = $Monitor.Pricing.models
-$script:UiData = New-MonitorSnapshot $Monitor
+if ($CheckOnly -and $null -ne $Monitor) {
+    $script:PricingModels = $Monitor.Pricing.models
+    $script:UiData = New-MonitorSnapshot $Monitor
+} else {
+    $script:UiData = New-DefaultUiSnapshot $Config $script:PricingModels
+}
 $script:BgSync = [hashtable]::Synchronized(@{
     Stop = $false
     Version = 0L
@@ -2103,8 +2174,10 @@ function Rebuild-ContextMenu {
             }
             $exReq = [System.Net.WebRequest]::CreateHttp("http://127.0.0.1:${exPort}/api/desktop-pet")
             $exReq.Proxy = $null
+            $exReq.KeepAlive = $false
             $exReq.Method = "POST"
             $exReq.Timeout = 800
+            $exReq.ReadWriteTimeout = 800
             $exReq.ContentType = "application/json"
             if (![string]::IsNullOrEmpty($exTok)) { $exReq.Headers.Add("X-Sidecar-Token", $exTok) }
             $b = [System.Text.Encoding]::UTF8.GetBytes('{"action":"manual_exit"}')
@@ -2288,7 +2361,7 @@ $animTimer.Add_Tick({
 })
 $animTimer.Start()
 
-# Background Polling Worker Runspace (All HTTP / WMI / Transcript I/O offloaded off WPF UI thread!)
+# Background Polling Worker Runspace (All HTTP / WMI / Transcript I/O + PS class AntigravityMonitor isolated in MTA Runspace 2!)
 $script:BgRunspace = [System.Management.Automation.Runspaces.RunspaceFactory]::CreateRunspace()
 $script:BgRunspace.ApartmentState = [System.Threading.ApartmentState]::MTA
 $script:BgRunspace.ThreadOptions = [System.Management.Automation.Runspaces.PSThreadOptions]::ReuseThread
@@ -2297,7 +2370,14 @@ $script:BgRunspace.Open()
 $script:BgPowerShell = [System.Management.Automation.PowerShell]::Create()
 $script:BgPowerShell.Runspace = $script:BgRunspace
 [void]$script:BgPowerShell.AddScript({
-    param($mon, $bg, $agyDataPath)
+    param($monScriptPath, $brainPath, $pricingPath, $initModel, $initPlan, $initQuotaMode, $bg)
+
+    . $monScriptPath
+    $mon = [AntigravityMonitor]::new($brainPath, $pricingPath, $initModel, $initPlan)
+    if ($initQuotaMode -in @("5h", "weekly") -and $mon.QuotaViewMode -ne $initQuotaMode) {
+        $mon.SetQuotaViewMode($initQuotaMode)
+    }
+    $agyDataPath = $mon.AgyDataPath
 
     function Build-Snap($m) {
         $mqList = [System.Collections.Generic.List[hashtable]]::new()
@@ -2338,8 +2418,10 @@ $script:BgPowerShell.Runspace = $script:BgRunspace
             }
             $req = [System.Net.WebRequest]::CreateHttp("http://127.0.0.1:${scPort}/api/config")
             $req.Proxy = $null
+            $req.KeepAlive = $false
             $req.Method = "POST"
-            $req.Timeout = 800
+            $req.Timeout = 1000
+            $req.ReadWriteTimeout = 1000
             $req.ContentType = "application/json"
             if (![string]::IsNullOrEmpty($scToken)) { $req.Headers.Add("X-Sidecar-Token", $scToken) }
             $jsonBody = ($patchHash | ConvertTo-Json -Compress)
@@ -2349,6 +2431,9 @@ $script:BgPowerShell.Runspace = $script:BgRunspace
             $req.GetResponse().Dispose()
         } catch {}
     }
+
+    $bg.Snapshot = Build-Snap $mon
+    $bg.Version = [long]$bg.Version + 1L
 
     $lastTurns = [int]$mon.Today.Turns
     while (!$bg.Stop) {
@@ -2360,7 +2445,9 @@ $script:BgPowerShell.Runspace = $script:BgRunspace
                 if ($pc.quota_view_mode) {
                     $mon.SetQuotaViewMode([string]$pc.quota_view_mode)
                 }
-                $mon.SetModel([string]$pc.active_model, [string]$pc.active_plan)
+                if (![string]::IsNullOrEmpty([string]$pc.active_model)) {
+                    $mon.SetModel([string]$pc.active_model, [string]$pc.active_plan)
+                }
             }
 
             $mon.PollUpdates()
@@ -2381,7 +2468,7 @@ $script:BgPowerShell.Runspace = $script:BgRunspace
             Start-Sleep -Milliseconds 1500
         }
     }
-}).AddArgument($Monitor).AddArgument($script:BgSync).AddArgument($Monitor.AgyDataPath)
+}).AddArgument($MonitorScriptPath).AddArgument([string]$Config.antigravity_brain_path).AddArgument($PricingPath).AddArgument([string]$Config.active_model).AddArgument([string]$Config.active_plan).AddArgument([string]$Config.quota_view_mode).AddArgument($script:BgSync)
 $script:BgAsyncHandle = $script:BgPowerShell.BeginInvoke()
 
 # Lightweight UI Snapshot Sync Timer (250ms, 0ms blocking I/O)
