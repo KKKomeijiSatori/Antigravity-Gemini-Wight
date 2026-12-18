@@ -48,11 +48,13 @@ EXPORTS_DIR = _DOWNLOADS_DIR if os.path.isdir(_DOWNLOADS_DIR) else os.path.join(
 MODEL_COLOR_MAP = {
     "gemini-4-neon": "#22d3ee",
     "gemini-4-carbon": "#a855f7",
+    "gemini-helium": "#38bdf8",
     "gemini-4-hydrogen": "#34d399",
-    "gemini-4-argon": "#818cf8",
-    "gemini-3.8-flash": "#38bdf8",
     "claude-opus-5-5": "#f59e0b",
     "claude-sonnet-5-5": "#f472b6",
+    # Historical colors for archived ledger entries
+    "gemini-4-argon": "#818cf8",
+    "gemini-3.8-flash": "#60a5fa",
 }
 
 AGY_DIR = os.environ.get("ANTIGRAVITY_APP_DATA_DIR") or os.path.expanduser(r"~\.gemini\antigravity")
@@ -99,7 +101,7 @@ def get_config():
         "hide_with_antigravity": True,
         "auto_launch_desktop_pet": False,
         "quota_view_mode": "5h",
-        "active_model": "gemini-4-hydrogen",
+        "active_model": "gemini-helium",
         "active_plan": "free",
         "antigravity_brain_path": BRAIN_DIR
     }
@@ -119,12 +121,11 @@ _LAST_STEP_MODEL_SIG = None
 
 _MODEL_MATCH_RULES = (
     ("gemini-4-neon", ("MODEL_PLACEHOLDER_M532", "MODEL_PLACEHOLDER_M533", "MODEL_PLACEHOLDER_M534", "MODEL_PLACEHOLDER_M535", "MODEL_PLACEHOLDER_M537", "gemini-pro-orchestrator-neon", "gemini-4-neon", "neon")),
-    ("gemini-4-argon", ("MODEL_PLACEHOLDER_M417", "MODEL_PLACEHOLDER_M418", "MODEL_PLACEHOLDER_M419", "MODEL_PLACEHOLDER_M681", "MODEL_PLACEHOLDER_M668", "gemini-pro-orchestrator-argon", "gemini-pro-orchestrator-g1-pro", "gemini-4-argon", "argon")),
     ("gemini-4-carbon", ("MODEL_PLACEHOLDER_M427", "MODEL_PLACEHOLDER_M437", "MODEL_PLACEHOLDER_M438", "MODEL_PLACEHOLDER_M667", "MODEL_PLACEHOLDER_M670", "gemini-pro-orchestrator", "orchestrator", "gemini-4-carbon", "carbon")),
+    ("gemini-helium", ("MODEL_PLACEHOLDER_M556", "MODEL_PLACEHOLDER_M557", "MODEL_PLACEHOLDER_M558", "MODEL_PLACEHOLDER_M559", "gemini-4-helium", "gemini-helium", "helium")),
     ("gemini-4-hydrogen", ("MODEL_PLACEHOLDER_M525", "MODEL_PLACEHOLDER_M526", "MODEL_PLACEHOLDER_M527", "MODEL_PLACEHOLDER_M528", "MODEL_PLACEHOLDER_M669", "gemini-flash-worker-agy", "gemini-flash-worker", "flash-worker", "gemini-4-hydrogen", "hydrogen")),
     ("claude-opus-5-5", ("MODEL_PLACEHOLDER_M400", "MODEL_PLACEHOLDER_M401", "MODEL_PLACEHOLDER_M402", "MODEL_PLACEHOLDER_M26", "claude-opus", "opus")),
     ("claude-sonnet-5-5", ("MODEL_PLACEHOLDER_M403", "MODEL_PLACEHOLDER_M404", "MODEL_PLACEHOLDER_M405", "claude-sonnet", "sonnet")),
-    ("gemini-3.8-flash", ("MODEL_PLACEHOLDER_M318", "MODEL_PLACEHOLDER_M319", "MODEL_PLACEHOLDER_M320", "MODEL_PLACEHOLDER_M322", "gemini-3.8-flash-tiered", "gemini-3.8-flash-n", "gemini-3.8-flash", "flash")),
 )
 
 _INVOKED_MODEL_ID_RE = re.compile(r"((?:gemini|claude|gpt)-[a-z0-9.\-]+)", re.I)
@@ -329,18 +330,18 @@ def detect_antigravity_active_model():
                     return mkey
         except Exception:
             pass
-    return "gemini-4-hydrogen"
+    return "gemini-helium"
 
 
 def get_pricing():
     default_pricing = {
         "usd_to_cny": 7.25,
-        "default_model": "gemini-4-hydrogen",
+        "default_model": "gemini-helium",
         "context_window": 1048576,
         "models": {
             "gemini-4-neon": {
-                "display_name": "Gemini 4 Neon",
-                "short_name": "4 Neon",
+                "display_name": "Gemini Neon",
+                "short_name": "Neon",
                 "vendor": "Gemini",
                 "badge": "NEW",
                 "quota_pool": "gemini",
@@ -349,8 +350,8 @@ def get_pricing():
                 "tiers": [{"hit": 0.15, "miss": 3.0, "out": 15.0}]
             },
             "gemini-4-carbon": {
-                "display_name": "Gemini 4 Carbon",
-                "short_name": "4 Carbon",
+                "display_name": "Gemini Carbon",
+                "short_name": "Carbon",
                 "vendor": "Gemini",
                 "badge": "NEW",
                 "quota_pool": "gemini",
@@ -358,29 +359,19 @@ def get_pricing():
                 "context_window": 1048576,
                 "tiers": [{"hit": 0.15, "miss": 3.0, "out": 15.0}]
             },
-            "gemini-4-hydrogen": {
-                "display_name": "Gemini 4 Hydrogen",
-                "short_name": "4 Hydrogen",
+            "gemini-helium": {
+                "display_name": "Gemini Helium",
+                "short_name": "Helium",
                 "vendor": "Gemini",
                 "badge": "NEW",
                 "quota_pool": "gemini",
                 "pool_label": "Gemini 共享池",
                 "context_window": 1048576,
-                "tiers": [{"hit": 0.075, "miss": 0.75, "out": 3.75}]
+                "tiers": [{"hit": 0.075, "miss": 1.5, "out": 7.5}]
             },
-            "gemini-4-argon": {
-                "display_name": "Gemini 4 Argon",
-                "short_name": "4 Argon",
-                "vendor": "Gemini",
-                "badge": "LEGACY",
-                "quota_pool": "gemini",
-                "pool_label": "Gemini 共享池",
-                "context_window": 1048576,
-                "tiers": [{"hit": 0.1, "miss": 2.0, "out": 10.0}]
-            },
-            "gemini-3.8-flash": {
-                "display_name": "Gemini 3.8 Flash",
-                "short_name": "3.8 Flash",
+            "gemini-4-hydrogen": {
+                "display_name": "Gemini Hydrogen",
+                "short_name": "Hydrogen",
                 "vendor": "Gemini",
                 "badge": "LEGACY",
                 "quota_pool": "gemini",
@@ -420,7 +411,7 @@ def get_pricing():
 def calculate_cost(inp, cache, out, model_key, pricing):
     models = pricing.get("models", {})
     if model_key not in models:
-        model_key = pricing.get("default_model", "gemini-2.5-flash")
+        model_key = pricing.get("default_model", "gemini-helium")
     m = models.get(model_key, {})
     rate = float(pricing.get("usd_to_cny", 7.25))
     tiers = m.get("tiers", [{"hit": 0.075, "miss": 0.75, "out": 3.75}])
@@ -607,12 +598,11 @@ _DIRECT_HTTPS_OPENER = urllib.request.build_opener(
 
 _SHARED_POOL_PARTNERS = (
     ("gemini-4-neon", "gemini-4-carbon"),
+    ("gemini-4-neon", "gemini-helium"),
     ("gemini-4-neon", "gemini-4-hydrogen"),
-    ("gemini-4-neon", "gemini-4-argon"),
-    ("gemini-4-neon", "gemini-3.8-flash"),
+    ("gemini-helium", "gemini-4-carbon"),
+    ("gemini-helium", "gemini-4-hydrogen"),
     ("gemini-4-hydrogen", "gemini-4-carbon"),
-    ("gemini-4-hydrogen", "gemini-4-argon"),
-    ("gemini-4-hydrogen", "gemini-3.8-flash"),
     ("claude-opus-5-5", "claude-sonnet-5-5"),
 )
 
@@ -1246,7 +1236,7 @@ def _resolve_active_model(cfg, models_dict, latest_conv_model=None, latest_step_
             cfg["active_model"] = active_model
             save_json(CONFIG_PATH, cfg)
     if not active_model or active_model not in models_dict:
-        active_model = target_detected if target_detected in models_dict else "gemini-4-hydrogen"
+        active_model = target_detected if target_detected in models_dict else "gemini-helium"
     return active_model, (target_detected if target_detected in models_dict else detected_model)
 
 
@@ -1328,9 +1318,8 @@ def _collect_stats_uncached(requested_conv_id=None):
     featured_models = [
         "gemini-4-neon",
         "gemini-4-carbon",
+        "gemini-helium",
         "gemini-4-hydrogen",
-        "gemini-4-argon",
-        "gemini-3.8-flash",
         "claude-opus-5-5",
         "claude-sonnet-5-5",
     ]
@@ -1813,7 +1802,7 @@ def sync_ledger_db(force=False):
         os.makedirs(os.path.dirname(LEDGER_DB_PATH), exist_ok=True)
         pricing = get_pricing()
         models_dict = pricing.get("models", {})
-        default_model = pricing.get("default_model", "gemini-4-hydrogen")
+        default_model = pricing.get("default_model", "gemini-helium")
         if default_model not in models_dict and models_dict:
             default_model = next(iter(models_dict))
         pricing_sig = _pricing_signature(pricing)

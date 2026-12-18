@@ -1,10 +1,10 @@
 ﻿<#
 .SYNOPSIS
     Antigravity Token Monitor & Live Official Quota Synchronizer
-    Supports 7 Models across 2 Family Quota Pools:
-    - Gemini Shared Pool: Gemini 4 Neon, Gemini 4 Carbon, Gemini 4 Hydrogen, Gemini 4 Argon, Gemini 3.8 Flash
+    Supports 6 Models across 2 Family Quota Pools:
+    - Gemini Shared Pool: Gemini Neon, Gemini Carbon, Gemini Helium, Gemini Hydrogen
     - Claude Independent Pool: Claude Opus 5.5, Claude Sonnet 5.5
-    Fetches real-time official quotas directly from Antigravity language_server (GetUserStatus RPC)
+    Fetches real-time official quotas directly from Antigravity language_server (GetUserStatus + RetrieveUserQuotaSummary RPC)
 #>
 
 class AntigravityMonitor {
@@ -200,7 +200,7 @@ class AntigravityMonitor {
 
             $this.Pricing = @{
                 usd_to_cny = $(if ($null -ne $json.usd_to_cny) { [double]$json.usd_to_cny } else { 7.25 })
-                default_model = $(if ($null -ne $json.default_model) { [string]$json.default_model } else { "gemini-4-hydrogen" })
+                default_model = $(if ($null -ne $json.default_model) { [string]$json.default_model } else { "gemini-helium" })
                 context_window = $defaultCtx
                 models = $modelsHash
                 limits = @{
@@ -258,11 +258,11 @@ class AntigravityMonitor {
         if ($t -match 'model_placeholder_m532|model_placeholder_m533|model_placeholder_m534|model_placeholder_m535|model_placeholder_m537|gemini-pro-orchestrator-neon|gemini-4-neon|neon') {
             return "gemini-4-neon"
         }
-        if ($t -match 'model_placeholder_m417|model_placeholder_m418|model_placeholder_m419|model_placeholder_m681|model_placeholder_m668|gemini-pro-orchestrator-argon|gemini-pro-orchestrator-g1-pro|gemini-4-argon|argon') {
-            return "gemini-4-argon"
-        }
         if ($t -match 'model_placeholder_m427|model_placeholder_m437|model_placeholder_m438|model_placeholder_m667|model_placeholder_m670|gemini-pro-orchestrator|orchestrator|gemini-4-carbon|carbon') {
             return "gemini-4-carbon"
+        }
+        if ($t -match 'model_placeholder_m556|model_placeholder_m557|model_placeholder_m558|model_placeholder_m559|gemini-4-helium|gemini-helium|helium') {
+            return "gemini-helium"
         }
         if ($t -match 'model_placeholder_m525|model_placeholder_m526|model_placeholder_m527|model_placeholder_m528|model_placeholder_m669|gemini-flash-worker-agy|gemini-flash-worker|flash-worker|gemini-4-hydrogen|hydrogen') {
             return "gemini-4-hydrogen"
@@ -272,9 +272,6 @@ class AntigravityMonitor {
         }
         if ($t -match 'model_placeholder_m403|model_placeholder_m404|model_placeholder_m405|claude-sonnet|sonnet') {
             return "claude-sonnet-5-5"
-        }
-        if ($t -match 'model_placeholder_m318|model_placeholder_m319|model_placeholder_m320|model_placeholder_m322|gemini-3\.8-flash-tiered|gemini-3\.8-flash-n|gemini-3\.8-flash|flash') {
-            return "gemini-3.8-flash"
         }
         return ""
     }
@@ -310,7 +307,7 @@ class AntigravityMonitor {
             } catch {}
         }
         if ([string]::IsNullOrEmpty($this.ActiveModel) -or !$this.Pricing.models.ContainsKey($this.ActiveModel)) {
-            return "gemini-4-hydrogen"
+            return "gemini-helium"
         }
         return $this.ActiveModel
     }
@@ -664,12 +661,11 @@ class AntigravityMonitor {
 
             foreach ($pair in @(
                 @("gemini-4-neon", "gemini-4-carbon"),
+                @("gemini-4-neon", "gemini-helium"),
                 @("gemini-4-neon", "gemini-4-hydrogen"),
-                @("gemini-4-neon", "gemini-4-argon"),
-                @("gemini-4-neon", "gemini-3.8-flash"),
+                @("gemini-helium", "gemini-4-carbon"),
+                @("gemini-helium", "gemini-4-hydrogen"),
                 @("gemini-4-hydrogen", "gemini-4-carbon"),
-                @("gemini-4-hydrogen", "gemini-4-argon"),
-                @("gemini-4-hydrogen", "gemini-3.8-flash"),
                 @("claude-opus-5-5", "claude-sonnet-5-5")
             )) {
                 $a = $pair[0]; $b = $pair[1]
@@ -1158,9 +1154,8 @@ class AntigravityMonitor {
         $realModels = @(
             "gemini-4-neon",
             "gemini-4-carbon",
+            "gemini-helium",
             "gemini-4-hydrogen",
-            "gemini-4-argon",
-            "gemini-3.8-flash",
             "claude-opus-5-5",
             "claude-sonnet-5-5"
         )

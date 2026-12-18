@@ -552,7 +552,7 @@ $DefaultConfig = @{
     follow_antigravity = $true
     hide_with_antigravity = $true
     quota_view_mode = "5h"
-    active_model = "gemini-4-hydrogen"
+    active_model = "gemini-helium"
     active_plan = "free"
     antigravity_brain_path = Join-Path $env:USERPROFILE ".gemini\antigravity\brain"
 }
@@ -638,7 +638,7 @@ function New-DefaultUiSnapshot($cfg, $pricingMap) {
     $mKey = if (![string]::IsNullOrEmpty([string]$cfg.active_model) -and $pricingMap.ContainsKey([string]$cfg.active_model)) {
         [string]$cfg.active_model
     } else {
-        "gemini-4-hydrogen"
+        "gemini-helium"
     }
     $mInfo = $pricingMap[$mKey]
     $poolLbl = if ($mInfo -and $mInfo.pool_label) { [string]$mInfo.pool_label } else { "Gemini 共享池" }
@@ -1284,7 +1284,7 @@ function Invoke-AsyncQuotaModeSwitch([string]$quotaMode) {
 function Update-UI {
     $Ui = $script:UiData
     $mInfo = $script:PricingModels[$Ui.ActiveModel]
-    $shortName = if ($mInfo -and $mInfo.short_name) { $mInfo.short_name } else { "4 Hydrogen" }
+    $shortName = if ($mInfo -and $mInfo.short_name) { $mInfo.short_name } else { "Helium" }
     $vendorName = if ($mInfo -and $mInfo.vendor) { $mInfo.vendor } else { "Gemini" }
     $poolHeader = if ($Ui.FiveHour.PoolLabel) { [string]$Ui.FiveHour.PoolLabel } else { "$vendorName 共享池" }
     $HeaderTitle.Text = $poolHeader
@@ -1391,8 +1391,7 @@ function Update-UI {
 
     $poolBadgePalette = @{
         "gemini"         = @{ Bg = "#2210B981"; Border = "#5510B981"; Text = "#34D399" }
-        "flash_hydrogen" = @{ Bg = "#2210B981"; Border = "#5510B981"; Text = "#34D399" }
-        "argon"          = @{ Bg = "#264F46E5"; Border = "#66818CF8"; Text = "#A5B4FC" }
+        "helium"         = @{ Bg = "#2438BDF8"; Border = "#5538BDF8"; Text = "#38BDF8" }
         "claude"         = @{ Bg = "#22F59E0B"; Border = "#55F59E0B"; Text = "#FCD34D" }
         "carbon"         = @{ Bg = "#22A855F7"; Border = "#55C084FC"; Text = "#D8B4FE" }
         "neon"           = @{ Bg = "#2406B6D4"; Border = "#5522D3EE"; Text = "#22D3EE" }

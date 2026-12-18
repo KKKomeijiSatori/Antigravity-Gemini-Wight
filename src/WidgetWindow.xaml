@@ -122,7 +122,7 @@
 
                                 <Border Grid.Column="1" Background="#EEF2FF" BorderBrush="#C7D2FE" BorderThickness="1"
                                         CornerRadius="7" Padding="6,1" Margin="6,0,4,0" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                    <TextBlock x:Name="ActiveModelBadge" Text="4 Argon" FontSize="9.5" FontWeight="Bold" Foreground="#4F46E5"/>
+                                    <TextBlock x:Name="ActiveModelBadge" Text="Helium" FontSize="9.5" FontWeight="Bold" Foreground="#4F46E5"/>
                                 </Border>
 
                                 <Border x:Name="BubbleCloseBtn" Grid.Column="2" Width="18" Height="18" CornerRadius="9"

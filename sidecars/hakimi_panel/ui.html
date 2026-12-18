@@ -1280,7 +1280,7 @@
     };
 
     let currentConfig = {
-      active_model: 'gemini-3.8-flash',
+      active_model: 'gemini-helium',
       active_plan: 'free',
       quota_view_mode: '5h',
       sound_enabled: true,
@@ -1491,8 +1491,7 @@
         }
         const poolStyleMap = {
           gemini:         { bg: 'rgba(16,185,129,0.14)', border: 'rgba(16,185,129,0.35)', text: '#34d399' },
-          flash_hydrogen: { bg: 'rgba(16,185,129,0.14)', border: 'rgba(16,185,129,0.35)', text: '#34d399' },
-          argon:          { bg: 'rgba(99,102,241,0.16)', border: 'rgba(129,140,248,0.38)', text: '#a5b4fc' },
+          helium:         { bg: 'rgba(56,189,248,0.16)', border: 'rgba(56,189,248,0.38)', text: '#38bdf8' },
           claude:         { bg: 'rgba(245,158,11,0.14)', border: 'rgba(245,158,11,0.35)', text: '#fbbf24' },
           carbon:         { bg: 'rgba(168,85,247,0.14)', border: 'rgba(192,132,252,0.35)', text: '#d8b4fe' },
           neon:           { bg: 'rgba(6,182,212,0.16)', border: 'rgba(34,211,238,0.38)', text: '#22d3ee' }
@@ -1733,11 +1732,13 @@
     const MODEL_FALLBACK_COLORS = {
       'gemini-4-neon': '#22d3ee',
       'gemini-4-carbon': '#a855f7',
+      'gemini-helium': '#38bdf8',
       'gemini-4-hydrogen': '#34d399',
-      'gemini-4-argon': '#818cf8',
-      'gemini-3.8-flash': '#38bdf8',
       'claude-opus-5-5': '#f59e0b',
-      'claude-sonnet-5-5': '#f472b6'
+      'claude-sonnet-5-5': '#f472b6',
+      // Historical colors for archived ledger entries
+      'gemini-4-argon': '#818cf8',
+      'gemini-3.8-flash': '#60a5fa'
     };
 
     let currentTab = 'live';

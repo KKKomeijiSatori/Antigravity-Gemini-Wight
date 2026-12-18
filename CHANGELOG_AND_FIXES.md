@@ -286,6 +286,19 @@
   - 在 `Set-BubbleVisible($true)` 中强制复位 `$QuoteViewGrid.Opacity = 0`、`$QuotaViewGrid.Opacity = 1` 与 `$state.QuoteRevertTime`，保证打开气泡时必定展示实时额度卡片。
   - 为 `SyncFromSidecar()`、`Send-SidecarConfigPatch` 与退出请求补充 `KeepAlive = $false` 与 `ReadWriteTimeout` 超时限制。
 
+---
+
+### 21. 新增 Gemini Helium（氦基米），移除 Gemini 4 Argon 与 Gemini 3.8 Flash (v3.7.0)
+- **实时 `GetUserStatus` / `RetrieveUserQuotaSummary` / `gen_metadata` 验证**：
+  - **新增 `Gemini Helium` (`gemini-helium`)**：`MODEL_PLACEHOLDER_M556` (High) / `M557` (Medium) / `M558` (Low) / `M559` (XHigh)，后端实际调用 ID `gemini-4-helium`，并入 `Gemini 共享池`（`gemini`）；官方 API 单价为输入 `$1.50 / 1M`、缓存命中 `$0.075 / 1M`（95% 折扣）、输出 `$7.50 / 1M`，上下文窗口 `1M`。
+  - **Orchestrator 更新**：`Orchestrator (Neon)` (`M537`) 与 `Orchestrator (Carbon)` (`M667`) 已自动改为将常规步骤 offload 至 **Helium**。
+  - **下线移除**：`Gemini 4 Argon`（含 `Orchestrator (Argon)`）与 `Gemini 3.8 Flash` 已从 Antigravity `GetUserStatus` 移除，同步从活跃模型池、费率配置与下拉列表中清理（仅在 `MODEL_COLOR_MAP` / `MODEL_FALLBACK_COLORS` 保留历史归档色值供统计看板兼容旧记录）。
+- **核心改动**：
+  - 更新 [`src/Pricing.json`](file:///e:/Antigravity/03_哈基米记账插件_2a7e3170/Gemini-Hakimi-Widget/src/Pricing.json)：新增 `gemini-helium` 并设为 `default_model`，将 `gemini-4-hydrogen` 标记为 `LEGACY`（Helium 前身），移除 `gemini-4-argon` 与 `gemini-3.8-flash`（现为 6 个活跃模型）。
+  - 更新 [`sidecars/hakimi_panel/server.py`](file:///e:/Antigravity/03_哈基米记账插件_2a7e3170/Gemini-Hakimi-Widget/sidecars/hakimi_panel/server.py) 与 [`src/AntigravityMonitor.ps1`](file:///e:/Antigravity/03_哈基米记账插件_2a7e3170/Gemini-Hakimi-Widget/src/AntigravityMonitor.ps1)：同步 `_MODEL_MATCH_RULES` / `MapRawModelKey`、`_SHARED_POOL_PARTNERS`、`featured_models` / `$realModels` 与默认模型回退。
+  - 更新 [`sidecars/hakimi_panel/ui.html`](file:///e:/Antigravity/03_哈基米记账插件_2a7e3170/Gemini-Hakimi-Widget/sidecars/hakimi_panel/ui.html)、[`src/HakimiWidget.ps1`](file:///e:/Antigravity/03_哈基米记账插件_2a7e3170/Gemini-Hakimi-Widget/src/HakimiWidget.ps1) 与 [`src/WidgetWindow.xaml`](file:///e:/Antigravity/03_哈基米记账插件_2a7e3170/Gemini-Hakimi-Widget/src/WidgetWindow.xaml)：补充 `gemini-helium` 配色（`#38bdf8`）、更新默认徽标为 `Helium`。
+
+
 
 
 
